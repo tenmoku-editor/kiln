@@ -1,0 +1,84 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.98"
+version = "0.4.0"
+
+[workspace.dependencies]
+apple-native-keyring-store = { version = "1", features = ["keychain"] }
+fluent-bundle = "0.16"
+fluent-langneg = "0.13"
+fluent-syntax = "0.12"
+gpui = { package = "gpui-pre", version = "=0.3.9" }
+gpui-shared-string = { package = "gpui-pre-shared-string", version = "=0.3.9" }
+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.9", features = ["font-kit", "runtime_shaders"] }
+heck = "0.5"
+image = { version = "0.25", default-features = false, features = ["png"] }
+inventory = "0.3"
+keyring-core = "1"
+kiln = { path = "crates/kiln" }
+kiln-command = { path = "crates/kiln-command" }
+kiln-core = { path = "crates/kiln-core" }
+kiln-l10n = { path = "crates/kiln-l10n" }
+kiln-macros = { path = "crates/kiln-macros" }
+kiln-platform = { path = "crates/kiln-platform" }
+kiln-shell = { path = "crates/kiln-shell" }
+kiln-ui = { path = "crates/kiln-ui" }
+libc = "0.2"
+log = "0.4"
+notify = "8"
+proc-macro2 = "1"
+proptest = "1"
+quote = "1"
+schemars = "1"
+secret-service = { version = "5", default-features = false, features = ["rt-async-io-crypto-rust"] }
+security-framework = "3.7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.10"
+syn = { version = "2", features = ["full"] }
+tempfile = "3"
+thiserror = "2"
+toml = "1"
+toml_edit = "0.25"
+unic-langid = { version = "0.9", default-features = false }
+unicode-bidi = "0.3"
+unicode-segmentation = "1"
+wasmtime = { version = "48.0.12", default-features = false, features = ["component-model", "cranelift", "runtime", "std"] }
+wasmtime-wasi = "48.0.12"
+windows-native-keyring-store = { version = "1", default-features = false }
+windows-sys = "0.61"
+zbus-secret-service-keyring-store = { version = "1", features = ["rt-async-io-crypto-rust"] }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+
+[profile.dev]
+incremental = false
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+
+[profile.dev.package.gpui-pre]
+opt-level = 3
+
+[profile.dev.package.gpui-pre-platform]
+opt-level = 3
+
+[profile.dev.package.gpui-pre-sum-tree]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+[profile.bench]
+strip = "none"

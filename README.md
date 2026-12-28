@@ -4,9 +4,6 @@ kiln is an application framework on [GPUI](https://www.gpui.rs/), the UI
 framework from the Zed editor. It hides what differs between platforms and
 gives apps high-level widgets, and it's written in GPUI's own idioms.
 
-The name `kiln` is a placeholder. The final name is chosen before the
-framework is published, and the rename is done in one change.
-
 What it takes care of, so that apps don't each branch on the platform:
 
 - **Menus.** Native menus on macOS and an in-window menu bar elsewhere, built
@@ -49,6 +46,18 @@ The design is written up in [`docs/framework.md`](docs/framework.md), and the
 command model in [`docs/command-model.md`](docs/command-model.md).
 
 ## Using it
+
+Add Kiln to your app's Cargo.toml. Cargo records the Git revision in
+Cargo.lock, so commit that file with your app.
+
+```toml
+[dependencies]
+kiln = { git = "https://github.com/tenmoku-editor/kiln.git" }
+```
+
+For a headless tool, use the same Git URL with the package name
+`kiln-core` or `kiln-command`. To run the sample app from this checkout,
+use `cargo run --locked -p kiln --example notes`.
 
 The rule: *default the composition; wrap nothing on the paint path. Every
 convention has a one-line override, and every sugar has a GPUI-shaped escape
@@ -257,11 +266,10 @@ bubble = "#7a3e9d"
 ## Building and testing
 
 kiln is a Cargo workspace (`crates/*`), in edition 2024 with a minimum
-Rust of 1.98. The repository it lives in pins the toolchain to 1.98.1, the
+Rust of 1.98. This repository pins the toolchain to 1.98.1, the
 one gpui-pre 0.3.9's Zed revision uses; bump the two together.
 
-From kiln's own checkout (inside a host repository's workspace, run them
-from its root with `-p kiln-…` instead):
+Run these commands from the repository root.
 
 ```sh
 cargo build --workspace --all-targets
@@ -312,8 +320,7 @@ kiln relies on a few GPUI items that are public but not a stable API:
 
 ## Boundary rules
 
-These are checked on every change, so that kiln can be split out of the
-repository it's developed in:
+Run `python3 scripts/check_kiln_boundary.py` to check these rules.
 
 - Only `crates/kiln-core/src/platform/` and `crates/kiln-platform/src/` may
   branch on the operating system (`cfg!(target_os = ..)` and the like).
