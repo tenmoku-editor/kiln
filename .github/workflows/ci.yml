@@ -4,9 +4,22 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
     steps:
       - uses: actions/checkout@v7
+      - name: Install GPUI development libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+            libvulkan-dev libfontconfig-dev libfreetype-dev libssl-dev libx11-xcb-dev \
+            libxcb1-dev libxcb-xkb-dev libasound2-dev libzstd-dev clang cmake
       - run: rustup toolchain install
       - run: python3 scripts/check_kiln_boundary.py --self-test
       - run: python3 scripts/check_kiln_boundary.py

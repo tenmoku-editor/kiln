@@ -28,6 +28,10 @@ use kiln_shell::{
     command_palette::{self, COMMAND_PALETTE, CommandPalette},
 };
 
+// The catalogue is process-wide. Keep the fake locale out of the test
+// that asserts the English labels when cargo test runs them in parallel.
+static PALETTE_LOCALE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 const KEYS: &str = r#"
 [[bindings]]
 keys = "f2"
@@ -195,6 +199,7 @@ fn focused(notes: &Entity<Notes>, cx: &mut VisualTestContext) -> bool {
 
 #[gpui::test]
 fn lists_what_applies_with_keys_and_runs_a_pick_there(cx: &mut TestAppContext) {
+    let _locale = PALETTE_LOCALE.lock().unwrap();
     let (notes, shell, cx) = open(cx);
     press(cx, "f2");
     let picker = palette(&shell, cx).expect("it shows");
@@ -301,6 +306,7 @@ fn pin() -> CommandMeta {
 
 #[gpui::test]
 fn sorts_and_matches_on_labels_in_the_active_locale(cx: &mut TestAppContext) {
+    let _locale = PALETTE_LOCALE.lock().unwrap();
     let (notes, shell, cx) = open(cx);
     cx.update(|_, cx| command_palette::add_commands(cx, [pin()]));
     let fake: Vec<LanguageIdentifier> = vec!["qps-ploc".parse().unwrap()];
