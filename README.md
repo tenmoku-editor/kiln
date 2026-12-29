@@ -23,6 +23,12 @@ It targets macOS and Linux (X11 and Wayland) now. It's structured so that
 Windows is an addition: only two directories may branch on the operating
 system (see [Boundary rules](#boundary-rules)).
 
+## Product direction
+
+Read the [product vision](docs/vision.md), [architecture and extension policy](docs/architecture.md)
+and [implementation roadmap](docs/roadmap.md) for proposed work and acceptance criteria.
+The [framework design](docs/framework.md) describes the existing APIs.
+
 ## Crates
 
 | Crate | GPUI | Holds |

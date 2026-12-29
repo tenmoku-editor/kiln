@@ -1,13 +1,12 @@
 # The kiln framework: design
 
-This is kiln's standalone copy of its design record, kept inside kiln so
-that its code can point here. The repository kiln is developed in keeps the
-original decision record, with that repository's own history; this copy
-leaves the host app out.
+This is Kiln's implementation design. See the [architecture and extension
+policy](architecture.md) for how to evolve it and the [roadmap](roadmap.md)
+for proposed work.
 
 ## 1. What it is
 
-A reusable application framework on top of GPUI (`gpui-pre` =0.3.7) that
+A reusable application framework on top of GPUI (`gpui-pre` =0.3.9) that
 hides per-platform differences and gives apps high-level widgets, written in
 GPUI's own idioms. It covers app chrome (the window frame, menus, prompts),
 a platform layer (keys, dialogs, fonts, config paths, live config reload),
@@ -15,12 +14,9 @@ the shell (panes, docks, the modal layer, the palette, close vetoes, layout
 persistence, multiple windows) and a widget kit (basic controls, data
 views, layout and forms).
 
-- **Where.** kiln is a self-contained directory, developed inside a host
-  application's repository for now and to be split out with its history
-  (`git filter-repo --subdirectory-filter kiln`) and published. So no kiln
-  crate may depend on an app's crate, kiln code is its own or permissively
-  licensed (`CLEAN_ROOM.md`), and every crate sets its licence itself, so
-  that it doesn't depend on a host's workspace for it.
+- **Where.** Kiln is a standalone workspace. No Kiln crate may depend on
+  an application crate. Follow the [clean-room policy](../CLEAN_ROOM.md)
+  and declare each crate's licence independently.
 - **Platforms.** macOS and Linux (X11 and Wayland) now. Windows is an
   addition: only `kiln-core/src/platform/` and `kiln-platform/src/` branch
   on the operating system (see §4), and the GPUI-free crates are checked
@@ -167,7 +163,7 @@ an app's AI backend can load the same commands, config and keymaps.
   and so does the shell (its docks, panes, borders and pickers), so a theme
   change reaches the whole window at once. Constructors that still take a
   flat `UiTheme` ignore it; it goes in a later API cleanup.
-- **GPUI internals kiln relies on.** gpui-pre is pinned (`=0.3.7`), and a
+- **GPUI internals kiln relies on.** gpui-pre is pinned (`=0.3.9`), and a
   bump is its own change. `kiln::commands!` implements `gpui::Action` by
   hand rather than through GPUI's derive, so that an app needs no `gpui`
   dependency of its own: the derive writes bare `gpui::` paths. That impl
