@@ -2,13 +2,15 @@
 
 Start the native Gallery with `KILN_GALLERY_DIAGNOSTICS=1 cargo run --locked -p kiln --example gallery`. Interact with the window and quit normally with Ctrl+Q on Linux. A single JSON object marked `"gallery_diagnostics": 1` goes to stderr on quit. Unset the variable for ordinary use.
 
-The [recorder](../crates/kiln/examples/gallery/diagnostics.rs) runs only in the Gallery example. There is no per-frame logging, timer, upload, overlay, application setting, new dependency or GPUI change. A passive canvas samples the time of the Gallery content paint callback. The recorder keeps a total count and the most recent 4,096 intervals. It sorts those samples once on exit. The example with diagnostics disabled omits this canvas and its storage. The public facade and consumer builds include no recorder.
+The [recorder](../crates/kiln/examples/gallery/diagnostics.rs) runs only in the Gallery example. There is no per-frame logging, timer, upload, overlay, application setting, new dependency or GPUI change. A passive canvas samples each Gallery content paint callback and the viewport size. The recorder keeps a total count and the most recent 4,096 intervals. It computes percentiles on exit. The example with diagnostics disabled omits this canvas and its storage. The public facade and consumer builds include no recorder.
 
 | Field | Meaning |
 | --- | --- |
 | `content_paints` | Paint callbacks for the Gallery content since installation. This excludes compositor re-presentation of unchanged content. |
 | `first_content_paint_us` | Microseconds from installing the recorder to the first Gallery content paint callback. Null before the first callback. |
 | `paint_interval_us` | Microseconds between successive content paints, including deliberate idle gaps. Count, nearest-rank p50, p95, p99 and maximum. Null until the second paint. These intervals cannot measure GPU completion or screen latency. |
+| `viewport_change_paints` | Total content paints with a different viewport size from the preceding paint. The first paint has no preceding size. |
+| `paint_cadence` | Distributions for retained paint intervals under 100 ms at the same or changed viewport, plus a distribution for longer gaps. Each empty category is null. A long gap may be deliberate inactivity or a stall. |
 | `elapsed_us` | Time from installing diagnostics to the quit callback, including window creation. |
 | `main_thread_wakeups` | Change in the Linux scheduler wakeup counter for the calling thread where available. Reads `nr_wakeups` or `se.statistics.nr_wakeups`. |
 | `main_thread_voluntary_switches` | Change in `nr_voluntary_switches` for the same thread. |
@@ -54,6 +56,28 @@ Timing percentiles pool changes by condition using nearest rank. Scheduler value
 Two-core response percentiles were similar in both conditions. One-CPU p50 and p95 were close in the first set, with one 93.6 ms sample raising the enabled p99. A repeat during a workspace build pinned to a different core still delivered all changes. Its p95 was 117.77 ms off and 101.72 ms on. Both sides showed longer tails, with p99 of 135.83 ms off and 164.14 ms on. Median active main-thread runnable wait rose to 128.80 ms off and 127.95 ms on. This variation leaves the effect on tail latency under contention inconclusive. These debug runs measure the overhead and contention on this software-rendered desktop. Accelerated desktop performance, macOS and physical presentation remain unverified.
 
 [Two-core trace](evidence/k2/scheduler-two-core.json) · [One-CPU trace](evidence/k2/scheduler-one-cpu.json) · [One-CPU repeat](evidence/k2/scheduler-one-cpu-repeat.json) · [Original on/off trace](evidence/k2/diagnostics.json)
+
+## Repeated window resize
+
+Add `--workload resize` to the same driver command. This opens the Recipes page in a fresh configuration, calibrates a header pixel at 1000 × 660 and 872 × 620, and idles for one second. The driver alternates the two sizes using XResizeWindow and waits for the expected pixel before pausing another 25 ms. The resize p95 therefore measures responsiveness to individually observed requests. The paint cadence also includes the interval from the preceding paint, so it can reflect the request spacing and the initial idle period. The enabled trials also verify that the new cadence counts sum to the full set of retained intervals.
+
+| Measure | Two cores off | Two cores on | Repeat off | Repeat on | One CPU off | One CPU on |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Confirmed resize redraws | 96 | 96 | 96 | 96 | 96 | 96 |
+| Request to X11 pixel change p50 | 22.09 ms | 23.39 ms | 32.10 ms | 22.92 ms | 41.93 ms | 41.08 ms |
+| p95 | 28.83 ms | 39.16 ms | 61.68 ms | 49.11 ms | 48.01 ms | 46.84 ms |
+| p99 | 30.68 ms | 42.59 ms | 73.60 ms | 66.24 ms | 72.40 ms | 47.56 ms |
+| Active main-thread runnable wait | 0.02 ms | 0.06 ms | 73.24 ms | 6.47 ms | 46.62 ms | 46.69 ms |
+
+The two-core comparison ran twice on cores 8–9 and their SMT siblings. The one-CPU run pins Gallery, the driver and Xvfb to CPU 8. Latencies use nearest-rank percentiles pooled across the 96 requests per condition. Runnable wait is the median total for the active phase across the four launches.
+
+Every enabled resize launch recorded 28 viewport-changing content paints including setup and calibration. The per-launch median short interval ending in a changed viewport ranged from 46 to 55 ms on two cores and 66 to 67 ms on one CPU. The longer gaps were tracked separately. The theme run also delivered all 96 changes per condition. Its enabled launches had 26 short intervals at the same viewport and four long gaps each. [Theme cadence trace](evidence/k2/gallery-resize-theme-regression.json)
+
+Two-core p95 moved in opposite directions across repeats. Active runnable wait was higher in the off launches during the repeat, showing different scheduler conditions. The one-CPU p95 was within 1.2 ms across conditions. These runs show no consistent effect of the recorder on resize tail latency.
+
+The measurements describe the Gallery content paint callback and X11 pixel change on this software renderer. Hardware presentation, compositor frame times and wakeup counts remain unverified.
+
+[Two-core resize trace](evidence/k2/gallery-resize.json) · [Two-core repeat](evidence/k2/gallery-resize-repeat.json) · [One-CPU resize trace](evidence/k2/gallery-resize-one-cpu.json)
 
 ## Window restoration during parallel work
 

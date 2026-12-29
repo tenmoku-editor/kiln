@@ -2,37 +2,65 @@
 
 //! One bounded recorder for the single-window Gallery. No polling or animation frames.
 
-use std::{cell::RefCell, collections::VecDeque, fs, rc::Rc, time::Instant};
+use std::{
+    cell::RefCell,
+    collections::VecDeque,
+    fs,
+    rc::Rc,
+    time::{Duration, Instant},
+};
 
-use gpui::{App, Global, IntoElement, Styled as _, canvas};
+use gpui::{App, Global, IntoElement, Pixels, Size, Styled as _, canvas};
 use serde_json::{Value, json};
 
 const HISTORY: usize = 4096;
+const LONG_GAP: Duration = Duration::from_millis(100);
+
+#[derive(Clone, Copy)]
+struct Paint {
+    at: Instant,
+    viewport: Size<Pixels>,
+}
+
+struct Interval {
+    elapsed: Duration,
+    resized: bool,
+}
 
 #[derive(Default)]
 struct Frames {
     paints: u64,
+    viewport_change_paints: u64,
     first: Option<Instant>,
-    last: Option<Instant>,
-    intervals: VecDeque<u128>,
+    last: Option<Paint>,
+    intervals: VecDeque<Interval>,
 }
 
 impl Frames {
-    fn paint(&mut self, now: Instant) {
+    fn paint(&mut self, now: Instant, viewport: Size<Pixels>) {
         self.paints += 1;
-        if let Some(last) = self.last.replace(now) {
+        if let Some(last) = self.last.replace(Paint { at: now, viewport }) {
+            let resized = last.viewport != viewport;
+            self.viewport_change_paints += u64::from(resized);
             if self.intervals.len() == HISTORY {
                 self.intervals.pop_front();
             }
-            self.intervals
-                .push_back(now.duration_since(last).as_micros());
+            self.intervals.push_back(Interval {
+                elapsed: now.duration_since(last.at),
+                resized,
+            });
         } else {
             self.first = Some(now);
         }
     }
 
-    fn distribution(&self) -> Value {
-        let mut intervals: Vec<_> = self.intervals.iter().copied().collect();
+    fn distribution(&self, include: impl Fn(&Interval) -> bool) -> Value {
+        let mut intervals: Vec<_> = self
+            .intervals
+            .iter()
+            .filter(|interval| include(interval))
+            .map(|interval| interval.elapsed.as_micros())
+            .collect();
         intervals.sort_unstable();
         if intervals.is_empty() {
             return Value::Null;
@@ -42,6 +70,15 @@ impl Frames {
             "count": intervals.len(),
             "p50": percentile(50), "p95": percentile(95), "p99": percentile(99),
             "max": intervals.last()
+        })
+    }
+
+    fn cadence(&self) -> Value {
+        json!({
+            "long_gap_threshold_us": LONG_GAP.as_micros(),
+            "same_viewport_us": self.distribution(|i| i.elapsed < LONG_GAP && !i.resized),
+            "changed_viewport_us": self.distribution(|i| i.elapsed < LONG_GAP && i.resized),
+            "long_gap_us": self.distribution(|i| i.elapsed >= LONG_GAP),
         })
     }
 }
@@ -125,7 +162,9 @@ pub(crate) fn install(cx: &mut App) {
             "elapsed_us": started.elapsed().as_micros(),
             "content_paints": frames.paints,
             "first_content_paint_us": frames.first.map(|first| (first - started).as_micros()),
-            "paint_interval_us": frames.distribution(),
+            "paint_interval_us": frames.distribution(|_| true),
+            "viewport_change_paints": frames.viewport_change_paints,
+            "paint_cadence": frames.cadence(),
             "main_thread_wakeups": delta(before.wakeups, end.wakeups),
             "main_thread_voluntary_switches": delta(before.voluntary_switches, end.voluntary_switches),
             "main_thread_involuntary_switches": delta(before.involuntary_switches, end.involuntary_switches),
@@ -142,8 +181,11 @@ pub(super) fn marker(cx: &App) -> Option<impl IntoElement> {
     Some(
         canvas(
             |_, _, _| (),
-            move |_, (), _, _| {
-                recorder.0.borrow_mut().paint(Instant::now());
+            move |_, (), window, _| {
+                recorder
+                    .0
+                    .borrow_mut()
+                    .paint(Instant::now(), window.viewport_size());
             },
         )
         .absolute()
@@ -154,32 +196,58 @@ pub(super) fn marker(cx: &App) -> Option<impl IntoElement> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Duration;
+    use gpui::{px, size};
 
     #[test]
     fn bounded_intervals_preserve_total_paints_and_use_nearest_rank() {
         let mut frames = Frames::default();
         let mut at = Instant::now();
         let first = at;
+        let viewport = size(px(1000.), px(660.));
         assert_eq!(frames.first, None);
-        frames.paint(first);
-        assert_eq!(frames.distribution(), Value::Null);
+        frames.paint(first, viewport);
+        assert_eq!(frames.distribution(|_| true), Value::Null);
         for gap in 1..=100 {
             at += Duration::from_micros(gap);
-            frames.paint(at);
+            frames.paint(at, viewport);
         }
         assert_eq!(
-            frames.distribution(),
+            frames.distribution(|_| true),
             json!({"count":100,"p50":50,"p95":95,"p99":99,"max":100})
         );
         for _ in 0..HISTORY {
             at += Duration::from_micros(7);
-            frames.paint(at);
+            frames.paint(at, viewport);
         }
         assert_eq!(frames.paints, HISTORY as u64 + 101);
         assert_eq!(frames.first, Some(first));
-        assert_eq!(frames.distribution()["count"], HISTORY);
-        assert_eq!(frames.distribution()["max"], 7);
+        assert_eq!(frames.distribution(|_| true)["count"], HISTORY);
+        assert_eq!(frames.distribution(|_| true)["max"], 7);
+    }
+
+    #[test]
+    fn cadence_distinguishes_viewport_changes_from_long_intervals() {
+        let mut frames = Frames::default();
+        let start = Instant::now();
+        let wide = size(px(1000.), px(660.));
+        let narrow = size(px(872.), px(620.));
+        for (ms, viewport) in [
+            (0, wide),
+            (16, wide),
+            (48, narrow),
+            (148, wide),
+            (164, wide),
+        ] {
+            frames.paint(start + Duration::from_millis(ms), viewport);
+        }
+        let cadence = frames.cadence();
+        assert_eq!(frames.viewport_change_paints, 2);
+        assert_eq!(cadence["same_viewport_us"]["count"], 2);
+        assert_eq!(cadence["same_viewport_us"]["max"], 16_000);
+        assert_eq!(cadence["changed_viewport_us"]["count"], 1);
+        assert_eq!(cadence["changed_viewport_us"]["max"], 32_000);
+        assert_eq!(cadence["long_gap_us"]["count"], 1);
+        assert_eq!(cadence["long_gap_us"]["max"], 100_000);
     }
 
     #[test]

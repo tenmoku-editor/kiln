@@ -1,0 +1,534 @@
+{
+  "binary_sha256": "dc728404356fe86710f2dcd6b4389eba56e39d3e960892ef7792923c9fdfdd05",
+  "ticks_per_second": 100,
+  "workload": "resize",
+  "kernel": "7.0.0-48-generic",
+  "cpus": [
+    8,
+    9,
+    20,
+    21
+  ],
+  "trials": [
+    {
+      "enabled": false,
+      "idle": {
+        "cpu_ticks": 0,
+        "main_voluntary_switches": 62,
+        "main_involuntary_switches": 0,
+        "main_cpu_ns": 1602804,
+        "main_runnable_wait_ns": 2696575
+      },
+      "active": {
+        "cpu_ticks": 153,
+        "main_voluntary_switches": 412,
+        "main_involuntary_switches": 37,
+        "main_cpu_ns": 181042172,
+        "main_runnable_wait_ns": 14004281
+      },
+      "resize_visible_us": [
+        25589,
+        22379,
+        25013,
+        21664,
+        30697,
+        22403,
+        23669,
+        21224,
+        33797,
+        21789,
+        24921,
+        22062,
+        41485,
+        35778,
+        25813,
+        21848,
+        24980,
+        22182,
+        24842,
+        22733,
+        29171,
+        32645,
+        27343,
+        23124
+      ],
+      "report": null
+    },
+    {
+      "enabled": true,
+      "idle": {
+        "cpu_ticks": 0,
+        "main_voluntary_switches": 62,
+        "main_involuntary_switches": 0,
+        "main_cpu_ns": 1945164,
+        "main_runnable_wait_ns": 1115020
+      },
+      "active": {
+        "cpu_ticks": 152,
+        "main_voluntary_switches": 425,
+        "main_involuntary_switches": 13,
+        "main_cpu_ns": 158701560,
+        "main_runnable_wait_ns": 4940730
+      },
+      "resize_visible_us": [
+        24717,
+        20848,
+        23063,
+        18936,
+        22434,
+        20374,
+        22916,
+        19729,
+        23268,
+        19734,
+        23148,
+        20845,
+        24034,
+        21053,
+        24420,
+        21150,
+        24035,
+        36305,
+        23155,
+        19256,
+        34572,
+        24350,
+        29946,
+        36142
+      ],
+      "report": {
+        "gallery_diagnostics": 1,
+        "elapsed_us": 5381287,
+        "content_paints": 34,
+        "first_content_paint_us": 263960,
+        "paint_interval_us": {
+          "count": 33,
+          "p50": 48249,
+          "p95": 653383,
+          "p99": 1350812,
+          "max": 1350812
+        },
+        "viewport_change_paints": 28,
+        "paint_cadence": {
+          "long_gap_threshold_us": 100000,
+          "same_viewport_us": {
+            "count": 3,
+            "p50": 19339,
+            "p95": 55581,
+            "p99": 55581,
+            "max": 55581
+          },
+          "changed_viewport_us": {
+            "count": 23,
+            "p50": 48094,
+            "p95": 56635,
+            "p99": 59890,
+            "max": 59890
+          },
+          "long_gap_us": {
+            "count": 7,
+            "p50": 386524,
+            "p95": 1350812,
+            "p99": 1350812,
+            "max": 1350812
+          }
+        },
+        "main_thread_wakeups": null,
+        "main_thread_voluntary_switches": 805,
+        "main_thread_involuntary_switches": 88,
+        "main_thread_cpu_ns": 516923284,
+        "main_thread_runnable_wait_ns": 19795971
+      }
+    },
+    {
+      "enabled": true,
+      "idle": {
+        "cpu_ticks": 0,
+        "main_voluntary_switches": 63,
+        "main_involuntary_switches": 0,
+        "main_cpu_ns": 2424896,
+        "main_runnable_wait_ns": 3462359
+      },
+      "active": {
+        "cpu_ticks": 153,
+        "main_voluntary_switches": 441,
+        "main_involuntary_switches": 17,
+        "main_cpu_ns": 165683028,
+        "main_runnable_wait_ns": 7993755
+      },
+      "resize_visible_us": [
+        23514,
+        22738,
+        25250,
+        21145,
+        23642,
+        22917,
+        22295,
+        21577,
+        29219,
+        21056,
+        26634,
+        32801,
+        24106,
+        21842,
+        22270,
+        21634,
+        24079,
+        22779,
+        24389,
+        20477,
+        28694,
+        20784,
+        29660,
+        32152
+      ],
+      "report": {
+        "gallery_diagnostics": 1,
+        "elapsed_us": 5398196,
+        "content_paints": 34,
+        "first_content_paint_us": 251303,
+        "paint_interval_us": {
+          "count": 33,
+          "p50": 49310,
+          "p95": 653813,
+          "p99": 1350660,
+          "max": 1350660
+        },
+        "viewport_change_paints": 28,
+        "paint_cadence": {
+          "long_gap_threshold_us": 100000,
+          "same_viewport_us": {
+            "count": 3,
+            "p50": 20384,
+            "p95": 42907,
+            "p99": 42907,
+            "max": 42907
+          },
+          "changed_viewport_us": {
+            "count": 23,
+            "p50": 49193,
+            "p95": 54207,
+            "p99": 55858,
+            "max": 55858
+          },
+          "long_gap_us": {
+            "count": 7,
+            "p50": 385396,
+            "p95": 1350660,
+            "p99": 1350660,
+            "max": 1350660
+          }
+        },
+        "main_thread_wakeups": null,
+        "main_thread_voluntary_switches": 839,
+        "main_thread_involuntary_switches": 75,
+        "main_thread_cpu_ns": 498039126,
+        "main_thread_runnable_wait_ns": 47763295
+      }
+    },
+    {
+      "enabled": false,
+      "idle": {
+        "cpu_ticks": 0,
+        "main_voluntary_switches": 63,
+        "main_involuntary_switches": 0,
+        "main_cpu_ns": 4532461,
+        "main_runnable_wait_ns": 18095331
+      },
+      "active": {
+        "cpu_ticks": 154,
+        "main_voluntary_switches": 396,
+        "main_involuntary_switches": 204,
+        "main_cpu_ns": 223177637,
+        "main_runnable_wait_ns": 143364891
+      },
+      "resize_visible_us": [
+        55399,
+        48628,
+        46898,
+        42477,
+        50454,
+        46647,
+        62767,
+        33941,
+        55522,
+        56742,
+        73596,
+        57899,
+        72992,
+        32096,
+        59404,
+        48497,
+        50262,
+        52136,
+        38180,
+        24073,
+        23630,
+        22132,
+        22696,
+        40914
+      ],
+      "report": null
+    },
+    {
+      "enabled": false,
+      "idle": {
+        "cpu_ticks": 0,
+        "main_voluntary_switches": 63,
+        "main_involuntary_switches": 0,
+        "main_cpu_ns": 1700965,
+        "main_runnable_wait_ns": 0
+      },
+      "active": {
+        "cpu_ticks": 148,
+        "main_voluntary_switches": 431,
+        "main_involuntary_switches": 17,
+        "main_cpu_ns": 154831470,
+        "main_runnable_wait_ns": 5763924
+      },
+      "resize_visible_us": [
+        23214,
+        20059,
+        23519,
+        20844,
+        21966,
+        20948,
+        22080,
+        19676,
+        23166,
+        19678,
+        22279,
+        19357,
+        23446,
+        20000,
+        22223,
+        19390,
+        23131,
+        20854,
+        23299,
+        23691,
+        36699,
+        24864,
+        29130,
+        25653
+      ],
+      "report": null
+    },
+    {
+      "enabled": true,
+      "idle": {
+        "cpu_ticks": 1,
+        "main_voluntary_switches": 63,
+        "main_involuntary_switches": 1,
+        "main_cpu_ns": 6395330,
+        "main_runnable_wait_ns": 23288240
+      },
+      "active": {
+        "cpu_ticks": 152,
+        "main_voluntary_switches": 423,
+        "main_involuntary_switches": 67,
+        "main_cpu_ns": 177249777,
+        "main_runnable_wait_ns": 51442879
+      },
+      "resize_visible_us": [
+        66236,
+        36462,
+        56244,
+        61109,
+        49108,
+        50245,
+        33723,
+        21199,
+        24053,
+        22849,
+        23918,
+        20846,
+        24162,
+        19910,
+        22872,
+        19860,
+        22228,
+        21740,
+        22135,
+        19638,
+        22182,
+        20812,
+        22515,
+        21023
+      ],
+      "report": {
+        "gallery_diagnostics": 1,
+        "elapsed_us": 5543887,
+        "content_paints": 34,
+        "first_content_paint_us": 343008,
+        "paint_interval_us": {
+          "count": 33,
+          "p50": 48514,
+          "p95": 655122,
+          "p99": 1355397,
+          "max": 1355397
+        },
+        "viewport_change_paints": 28,
+        "paint_cadence": {
+          "long_gap_threshold_us": 100000,
+          "same_viewport_us": {
+            "count": 3,
+            "p50": 21020,
+            "p95": 45066,
+            "p99": 45066,
+            "max": 45066
+          },
+          "changed_viewport_us": {
+            "count": 24,
+            "p50": 47585,
+            "p95": 90019,
+            "p99": 97633,
+            "max": 97633
+          },
+          "long_gap_us": {
+            "count": 6,
+            "p50": 383175,
+            "p95": 1355397,
+            "p99": 1355397,
+            "max": 1355397
+          }
+        },
+        "main_thread_wakeups": null,
+        "main_thread_voluntary_switches": 793,
+        "main_thread_involuntary_switches": 180,
+        "main_thread_cpu_ns": 577249833,
+        "main_thread_runnable_wait_ns": 147764297
+      }
+    },
+    {
+      "enabled": true,
+      "idle": {
+        "cpu_ticks": 0,
+        "main_voluntary_switches": 62,
+        "main_involuntary_switches": 0,
+        "main_cpu_ns": 1251018,
+        "main_runnable_wait_ns": 0
+      },
+      "active": {
+        "cpu_ticks": 150,
+        "main_voluntary_switches": 439,
+        "main_involuntary_switches": 8,
+        "main_cpu_ns": 159442248,
+        "main_runnable_wait_ns": 36089
+      },
+      "resize_visible_us": [
+        25613,
+        21331,
+        24029,
+        20092,
+        25816,
+        21610,
+        23573,
+        21521,
+        24035,
+        20736,
+        24247,
+        20134,
+        23878,
+        20502,
+        24670,
+        19660,
+        23688,
+        21755,
+        27834,
+        22297,
+        25898,
+        22086,
+        23360,
+        20287
+      ],
+      "report": {
+        "gallery_diagnostics": 1,
+        "elapsed_us": 5361657,
+        "content_paints": 34,
+        "first_content_paint_us": 242578,
+        "paint_interval_us": {
+          "count": 33,
+          "p50": 48959,
+          "p95": 659158,
+          "p99": 1350178,
+          "max": 1350178
+        },
+        "viewport_change_paints": 28,
+        "paint_cadence": {
+          "long_gap_threshold_us": 100000,
+          "same_viewport_us": {
+            "count": 3,
+            "p50": 18043,
+            "p95": 45968,
+            "p99": 45968,
+            "max": 45968
+          },
+          "changed_viewport_us": {
+            "count": 23,
+            "p50": 48378,
+            "p95": 51013,
+            "p99": 53712,
+            "max": 53712
+          },
+          "long_gap_us": {
+            "count": 7,
+            "p50": 387696,
+            "p95": 1350178,
+            "p99": 1350178,
+            "max": 1350178
+          }
+        },
+        "main_thread_wakeups": null,
+        "main_thread_voluntary_switches": 843,
+        "main_thread_involuntary_switches": 64,
+        "main_thread_cpu_ns": 485816906,
+        "main_thread_runnable_wait_ns": 27289388
+      }
+    },
+    {
+      "enabled": false,
+      "idle": {
+        "cpu_ticks": 0,
+        "main_voluntary_switches": 62,
+        "main_involuntary_switches": 0,
+        "main_cpu_ns": 2798219,
+        "main_runnable_wait_ns": 11464375
+      },
+      "active": {
+        "cpu_ticks": 158,
+        "main_voluntary_switches": 442,
+        "main_involuntary_switches": 450,
+        "main_cpu_ns": 217305254,
+        "main_runnable_wait_ns": 132473205
+      },
+      "resize_visible_us": [
+        43890,
+        37384,
+        40815,
+        44605,
+        58912,
+        52847,
+        49036,
+        52942,
+        60551,
+        42241,
+        62384,
+        49710,
+        58763,
+        54838,
+        46240,
+        44547,
+        47240,
+        40420,
+        61677,
+        49142,
+        45219,
+        51191,
+        44752,
+        38245
+      ],
+      "report": null
+    }
+  ]
+}
