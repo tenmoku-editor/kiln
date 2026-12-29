@@ -57,6 +57,7 @@ pub struct Shell {
     context: SharedString,
     title: SharedString,
     text_size: Option<Pixels>,
+    opaque_content: bool,
     title_bar: bool,
     title_bar_items: TitleBarItems,
     title_bar_ground: Option<TitleBarGroundFn>,
@@ -113,6 +114,7 @@ impl Shell {
             context: context.into(),
             title: SharedString::default(),
             text_size: None,
+            opaque_content: false,
             title_bar: false,
             title_bar_items: TitleBarItems::default(),
             title_bar_ground: None,
@@ -145,6 +147,22 @@ impl Shell {
     pub fn text_size(mut self, size: Pixels) -> Self {
         self.text_size = Some(size);
         self
+    }
+
+    /// Skip the shell's opaque background while the host paints every
+    /// pixel of the window with opaque content. This includes gaps between
+    /// panels and areas under chrome. Disable this before exposing any
+    /// uncovered area. Translucent themes retain their original blending.
+    /// Replacing the centre resets this opt-in.
+    pub fn set_opaque_content(&mut self, opaque: bool, cx: &mut Context<Self>) {
+        if self.opaque_content != opaque {
+            self.opaque_content = opaque;
+            cx.notify();
+        }
+    }
+
+    fn needs_background(&self, background: gpui::Hsla) -> bool {
+        !self.opaque_content || self.center.is_none() || background.a < 1.
     }
 
     /// The app's root key context.
@@ -226,6 +244,7 @@ impl Shell {
             shell.center = None;
             cx.notify();
         }));
+        self.opaque_content = false;
         self.center = Some((center.into(), focus));
         cx.notify();
     }
@@ -410,7 +429,9 @@ impl Render for Shell {
             .size_full()
             .flex()
             .flex_col()
-            .bg(ui.background)
+            .when(self.needs_background(ui.background), |root| {
+                root.bg(ui.background)
+            })
             .text_color(ui.text)
             .when_some(self.text_size, |shell, size| shell.text_size(size))
             .when(self.title_bar, |shell| {
@@ -431,5 +452,31 @@ impl Render for Shell {
                 shell.border_1().border_color(ui.border)
             })
             .children(tiling.into_iter().flat_map(window_frame::resize_handles))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[gpui::test]
+    fn opaque_content_is_scoped_to_the_current_center(cx: &mut gpui::TestAppContext) {
+        let (shell, cx) = cx.add_window_view(|window, cx| Shell::new("test", window, cx));
+        shell.update(cx, |shell, cx| {
+            let opaque = gpui::hsla(0., 0., 0., 1.);
+            shell.set_opaque_content(true, cx);
+            assert!(shell.needs_background(opaque));
+            let pane = cx.new(crate::ItemPane::new);
+            shell.set_center(pane.clone(), cx);
+            assert!(shell.needs_background(opaque));
+            shell.set_opaque_content(true, cx);
+            assert!(!shell.needs_background(opaque));
+            assert!(shell.needs_background(gpui::hsla(0., 0., 0., 0.5)));
+            shell.set_opaque_content(false, cx);
+            assert!(shell.needs_background(opaque));
+            shell.set_opaque_content(true, cx);
+            shell.set_center(pane, cx);
+            assert!(shell.needs_background(opaque));
+        });
     }
 }
