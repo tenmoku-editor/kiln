@@ -113,9 +113,50 @@ The table pools visible intervals across four launches per condition using neare
 
 The unloaded p95 values differed by 0.12 ms. Under contention, both runs saw fewer visible updates and longer gaps in each recorder condition. Across loaded pairs, the count difference moved from 74 more updates with the recorder to eight more, while p95 changed from 0.12 ms higher to 1.10 ms lower. An earlier trial with a development build and the first version of the load loop showed 16 fewer visible updates with the recorder enabled. The measurements leave the recorder's effect under load inconclusive. Runnable wait was higher with the load, and the interval also includes rendering and X11 sampling. Direct scheduler wakeup counts remained unavailable.
 
-The first loaded measurement in the table preceded the pipe-managed worker. It used a continuous busy loop pinned to the same CPUs. The second loaded measurement used the final driver. The X11 marker and Gallery binary were identical across the three saved profiles. The theme and resize regression checks each confirmed all 96 requested redraws per recorder condition. Kiln's Linux workspace suite passed 1,641 tests with 45 ignored. No physical display or macOS measurements were made.
+The first loaded measurement in the table preceded the pipe-managed worker. It used a continuous busy loop pinned to the same CPUs. The second loaded measurement used the final driver. The X11 marker and Gallery binary were identical across the three saved profiles. These runs preceded the cached-layout comparison below. The theme and resize regression checks each confirmed all 96 requested redraws per recorder condition. Kiln's Linux workspace suite passed 1,641 tests with 45 ignored. No physical display or macOS measurements were made.
 
 [Unloaded animation](evidence/k2/gallery-animation-unloaded.json) · [First loaded animation](evidence/k2/gallery-animation-contended-first.json) · [Second loaded animation](evidence/k2/gallery-animation-contended.json)
+
+## Frame pacing and static layout
+
+Animation traces include an `animation_pacing` summary alongside their raw X11 samples.
+
+| Field | Meaning |
+| --- | --- |
+| `visible_updates` | Number of different indices observed through the final update. |
+| `missed_indices` | Count of unobserved indices between the click and the last update. |
+| `longest_missed_run` | Longest contiguous run of unobserved indices, including startup. |
+| `interval_us` | Time between successive samples with different indices. |
+| `intervals_over_50_ms` | Count of observed intervals longer than one and a half frame periods. |
+| `adjacent_interval_error_us` | Absolute difference from 33⅓ ms for successive observed indices with no miss between them. |
+| `phase_error_us` | Absolute deviation from an ideal 30 Hz timeline originating at the first observed update and its index. |
+
+The interval and error distributions use nearest-rank percentiles. The phase reference cancels click and first-update latency. Pixel samples can miss updates during contention and do not measure physical display presentation.
+
+The animation probe can cache the static Gallery split pane while the indicator advances. The cache keeps the same render tree and relies on GPUI's bounds and dirty-view invalidation. The driver uses the same binary for both modes. With `--compare-animation-cache`, each pair runs both layout modes with diagnostics off and on. It reverses their order in the next pair.
+
+```bash
+"${runner[@]}" python3 scripts/gallery_diagnostics.py "$bin" --workload animation \
+    --compare-animation-cache --pairs 2 --load-cpus 8 9
+quiet_runner=(taskset -c 10-11,22-23 xvfb-run -a -s '-screen 0 1200x820x24 -dpi 96')
+"${quiet_runner[@]}" python3 scripts/gallery_diagnostics.py "$bin" --workload animation \
+    --compare-animation-cache --pairs 2
+```
+
+| CPU profile | Diagnostics | Missed indices without / with cache | Longest run without / with cache | p95 visible interval without / with cache | Main-thread CPU without / with cache |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Contended | Off | 118 / 92 | 3 / 2 | 60.80 / 50.05 ms | 734 / 382 ms |
+| Contended | On | 106 / 102 | 2 / 2 | 49.78 / 50.34 ms | 697 / 401 ms |
+| Quiet | Off | 41 / 6 | 1 / 1 | 54.68 / 48.51 ms | 932 / 466 ms |
+| Quiet | On | 8 / 24 | 1 / 1 | 48.23 / 48.07 ms | 873 / 509 ms |
+
+Each condition has 360 expected updates across two launches. The visible interval column takes the median of per-launch p95. The CPU column takes the median per-launch main-thread CPU time during the six-second animation. This comparison used Ubuntu 26.04, Xvfb and lavapipe. The loaded runs used CPUs 8–9 and their SMT siblings with one busy worker pinned to each of CPUs 8 and 9. The quiet runs used CPUs 10–11 and their siblings. Compare the cache conditions within each profile.
+
+Caching reduced main-thread CPU by 42–50% across the four conditions. The loaded runs observed more updates with the cache in both recorder conditions, while phase error and interval tails varied. The quiet runs with diagnostics on missed more indices with the cache. The small sample on this shared host establishes a CPU work reduction while pacing remains sensitive to rendering, sampling and scheduling. The cache is enabled only with the opt-in animation probe. Direct scheduler wakeup totals were unavailable.
+
+The Linux workspace suite passed 1,641 tests with 45 ignored. Both native theme and resize regression pairs observed all 24 changes with diagnostics off and on.
+
+[Contended pacing comparison](evidence/k2/gallery-pacing-loaded.json) · [Quiet pacing comparison](evidence/k2/gallery-pacing-unloaded.json)
 
 ## Window restoration during parallel work
 

@@ -28,7 +28,7 @@ This plan serves the [product vision](vision.md) under the [architecture and ext
 
 ## K2 · Make the Gallery a development tool
 
-**K2.1 and K2.2 verified on Linux.** [Four searchable recipes](k2.md) provide live control states, keyboard guidance and reusable Rust source. A [standalone app](k2.md#reuse-a-recipe-in-a-separate-crate) builds from all four copied files. The [playground](k2.md#k22--compare-a-live-recipe) exercises theme, density, locale, focus and motion. [K2.3 diagnostics](k2-diagnostics.md) record first content paint, viewport-aware paint cadence and per-thread scheduler time, with paired Linux theme, resize and sustained animation measurements under controlled CPU affinity. The scheduler wakeup counter still needs a host exposing that signal.
+**K2.1 and K2.2 verified on Linux.** [Four searchable recipes](k2.md) provide live control states, keyboard guidance and reusable Rust source. A [standalone app](k2.md#reuse-a-recipe-in-a-separate-crate) builds from all four copied files. The [playground](k2.md#k22--compare-a-live-recipe) exercises theme, density, locale, focus and motion. [K2.3 diagnostics](k2-diagnostics.md) record first content paint, viewport-aware paint cadence and per-thread scheduler time, with paired Linux theme, resize and sustained animation measurements under controlled CPU affinity. The animation probe tracks missed runs and phase error and measures cached layout separately from presentation cadence. The scheduler wakeup counter still needs a host exposing that signal.
 
 | Ticket | Requires | Deliverable and exit |
 | --- | --- | --- |

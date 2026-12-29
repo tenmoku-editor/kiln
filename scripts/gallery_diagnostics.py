@@ -5,6 +5,7 @@ from contextlib import contextmanager
 import ctypes as c
 import hashlib
 import json
+import math
 import os
 import platform
 from pathlib import Path
@@ -25,6 +26,7 @@ x.XFlush.argtypes = [c.c_void_p]
 
 WIDE = (1000, 660)
 NARROW = (872, 620)
+ANIMATION_FPS = 30
 LAST_ANIMATION_FRAME = 180
 
 
@@ -162,6 +164,36 @@ def animation_changes(window, position):
     return timings
 
 
+def distribution(samples):
+    if not samples:
+        return None
+    samples = sorted(samples)
+    return {**{f"p{p}": round(samples[math.ceil(len(samples) * p / 100) - 1], 2)
+               for p in (50, 95, 99)}, "max": round(samples[-1], 2)}
+
+
+def animation_pacing(timings):
+    first_index, first_us = timings[0]
+    gaps = [(index - previous, elapsed - before)
+            for (previous, before), (index, elapsed) in zip(timings, timings[1:])]
+    period_us = 1_000_000 / ANIMATION_FPS
+    return {
+        "visible_updates": len(timings),
+        "missed_indices": LAST_ANIMATION_FRAME - len(timings),
+        # Include indices missed before the driver observed any change.
+        "longest_missed_run": max(first_index - 1, *(step - 1 for step, _ in gaps)),
+        "interval_us": distribution([elapsed for _, elapsed in gaps]),
+        "intervals_over_50_ms": sum(elapsed > 50_000 for _, elapsed in gaps),
+        "adjacent_interval_error_us": distribution([
+            abs(elapsed - period_us) for step, elapsed in gaps if step == 1
+        ]),
+        "phase_error_us": distribution([
+            abs((elapsed - first_us) - (index - first_index) * period_us)
+            for index, elapsed in timings[1:]
+        ]),
+    }
+
+
 # The worker polls the read end of a pipe so it stops even if the
 # driver is interrupted before it can clean up.
 BUSY_WORKER = """import select
@@ -201,13 +233,14 @@ def contention_ticks(workers):
     return [stats(worker.pid)["cpu_ticks"] for worker in workers]
 
 
-def trial(binary, enabled, workload, load_cpus):
+def trial(binary, enabled, workload, load_cpus, cache_content):
     with tempfile.TemporaryDirectory() as root, tempfile.TemporaryFile() as log:
         env = dict(os.environ, KILN_GALLERY_THEME="dark", KILN_GALLERY_CONFIG_DIR=root)
         env.pop("KILN_GALLERY_DIAGNOSTICS", None)
         env.pop("KILN_GALLERY_ANIMATION_PROBE", None)
         if workload == "animation":
             env["KILN_GALLERY_ANIMATION_PROBE"] = "1"
+            env["KILN_GALLERY_ANIMATION_CACHE"] = "1" if cache_content else "0"
         env.pop("WAYLAND_DISPLAY", None)
         if enabled:
             env["KILN_GALLERY_DIAGNOSTICS"] = "1"
@@ -278,7 +311,7 @@ def trial(binary, enabled, workload, load_cpus):
         if workload == "animation":
             visible = {"animation_visible_frames": [
                 {"index": index, "elapsed_us": elapsed} for index, elapsed in timings
-            ]}
+            ], "animation_pacing": animation_pacing(timings), "cached_animation_content": cache_content}
         else:
             visible = {f"{workload}_visible_us": timings}
         return dict(enabled=enabled, idle=delta(start, idle), active=delta(active, end),
@@ -291,17 +324,30 @@ if __name__ == "__main__":
     parser.add_argument("--workload", choices=("theme", "resize", "animation"), default="theme")
     parser.add_argument("--load-cpus", type=int, nargs="+", default=(),
                         help="pin one busy process to each listed CPU during animation")
+    parser.add_argument("--compare-animation-cache", action="store_true",
+                        help="pair cached and uncached animation under each recorder condition")
+    parser.add_argument("--pairs", type=int, default=4, help="pairs per comparison")
     args = parser.parse_args()
     cpus = os.sched_getaffinity(0)
-    if args.load_cpus and args.workload != "animation":
-        parser.error("--load-cpus requires --workload animation")
+    if (args.load_cpus or args.compare_animation_cache) and args.workload != "animation":
+        parser.error("CPU load and cache comparison require --workload animation")
+    if args.pairs < 1:
+        parser.error("--pairs must be positive")
     if not set(args.load_cpus).issubset(cpus) or len(set(args.load_cpus)) != len(args.load_cpus):
         parser.error("--load-cpus needs distinct CPUs in the driver's affinity mask")
     binary = args.binary.resolve()
     with binary.open("rb") as handle:
         digest = hashlib.file_digest(handle, "sha256").hexdigest()
-    trials = [trial(binary, side, args.workload, args.load_cpus) for pair in range(4) for side in
-              ((False, True) if pair % 2 == 0 else (True, False))]
+    trials = []
+    for pair in range(args.pairs):
+        sides = (False, True) if pair % 2 == 0 else (True, False)
+        if args.compare_animation_cache:
+            for enabled in sides:
+                for cached in sides:
+                    trials.append(trial(binary, enabled, args.workload, args.load_cpus, cached))
+        else:
+            for enabled in sides:
+                trials.append(trial(binary, enabled, args.workload, args.load_cpus, True))
     print(json.dumps(dict(binary_sha256=digest, ticks_per_second=os.sysconf("SC_CLK_TCK"),
                           workload=args.workload, kernel=platform.release(), cpus=sorted(cpus),
                           load_cpus=args.load_cpus,

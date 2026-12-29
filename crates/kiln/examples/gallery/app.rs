@@ -37,6 +37,7 @@ pub(crate) struct Gallery {
     focus: FocusHandle,
     page: Page,
     animation_probe: Option<diagnostics::AnimationProbe>,
+    cache_animation_content: bool,
     /// Each page's view, in [`Page::ALL`] order, kept while another is
     /// shown so its state survives.
     pages: Vec<AnyView>,
@@ -93,6 +94,7 @@ impl Gallery {
             focus: cx.focus_handle(),
             page,
             animation_probe: None,
+            cache_animation_content: false,
             pages,
             prompts,
             recipes,
@@ -103,8 +105,9 @@ impl Gallery {
     }
 
     #[allow(dead_code, reason = "enabled only by the native Gallery entry point")]
-    pub(crate) fn enable_animation_probe(&mut self) {
+    pub(crate) fn enable_animation_probe(&mut self, cache_content: bool) {
         self.animation_probe = Some(diagnostics::AnimationProbe::default());
+        self.cache_animation_content = cache_content;
     }
 
     fn start_animation_probe(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -285,6 +288,16 @@ impl Focusable for Gallery {
 impl Render for Gallery {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = cx.theme().colors;
+        // The marker changes every animation step while the split pane
+        // can reuse its layout and paint until its bounds or content change.
+        let content = if self.cache_animation_content {
+            self.split
+                .clone()
+                .cached(gpui::StyleRefinement::default().size_full())
+                .into_any_element()
+        } else {
+            self.split.clone().into_any_element()
+        };
         v_flex()
             .relative()
             .key_context(KEY_CONTEXT)
@@ -301,7 +314,7 @@ impl Render for Gallery {
             .text_color(c.text.primary)
             .text_size(px(13.))
             .child(self.header(cx))
-            .child(div().flex_1().min_h_0().child(self.split.clone()))
+            .child(div().flex_1().min_h_0().child(content))
             .child(self.status_bar(cx))
             .children(self.animation_probe.as_ref().map(|probe| {
                 probe.element().on_mouse_down(

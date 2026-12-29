@@ -42,7 +42,9 @@ fn main() {
                 let gallery = cx.new(|cx| {
                     let mut gallery = Gallery::new(window, cx);
                     if std::env::var("KILN_GALLERY_ANIMATION_PROBE").as_deref() == Ok("1") {
-                        gallery.enable_animation_probe();
+                        gallery.enable_animation_probe(
+                            std::env::var("KILN_GALLERY_ANIMATION_CACHE").as_deref() != Ok("0"),
+                        );
                     }
                     gallery
                 });
