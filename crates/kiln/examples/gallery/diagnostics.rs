@@ -145,24 +145,51 @@ fn delta(before: Option<u64>, after: Option<u64>) -> Option<u64> {
 }
 
 struct AnimationTrace {
+    started: Instant,
     advanced: Vec<u8>,
     painted: Vec<u8>,
+    callbacks: Vec<(u8, u128)>,
+    paint_us: Vec<u128>,
+    discarded_callbacks: usize,
 }
 
 impl AnimationTrace {
-    fn new() -> Self {
+    fn new(started: Instant) -> Self {
         let capacity = usize::from(LAST_ANIMATION_FRAME);
         Self {
+            started,
             advanced: Vec::with_capacity(capacity),
             painted: Vec::with_capacity(capacity),
+            callbacks: Vec::with_capacity(HISTORY),
+            paint_us: Vec::with_capacity(capacity),
+            discarded_callbacks: 0,
         }
     }
 
-    fn record(indices: &mut Vec<u8>, index: u8) {
+    fn record_callback(&mut self, now: Instant, index: u8) {
+        Self::record(&mut self.advanced, index);
+        if self.callbacks.len() < HISTORY {
+            self.callbacks
+                .push((index, (now - self.started).as_micros()));
+        } else {
+            self.discarded_callbacks += 1;
+        }
+    }
+
+    fn record_paint(&mut self, now: Instant, index: u8) {
+        if Self::record(&mut self.painted, index) {
+            self.paint_us.push((now - self.started).as_micros());
+        }
+    }
+
+    fn record(indices: &mut Vec<u8>, index: u8) -> bool {
         // A frame may paint more than once if another part of the window
         // refreshes. Exclude the marker's initial, idle index.
         if index > indices.last().copied().unwrap_or(0) {
             indices.push(index);
+            true
+        } else {
+            false
         }
     }
 }
@@ -195,6 +222,9 @@ pub(crate) fn install(cx: &mut App) {
             "animation_indices": frames.animation.as_ref().map(|trace| json!({
                 "advanced": trace.advanced,
                 "painted": trace.painted,
+                "callbacks": trace.callbacks,
+                "paint_us": trace.paint_us,
+                "discarded_callbacks": trace.discarded_callbacks,
             })),
             "main_thread_wakeups": delta(before.wakeups, end.wakeups),
             "main_thread_voluntary_switches": delta(before.voluntary_switches, end.voluntary_switches),
@@ -207,17 +237,17 @@ pub(crate) fn install(cx: &mut App) {
     }).detach();
 }
 
-pub(super) fn begin_animation(cx: &App) {
+pub(super) fn begin_animation(cx: &App, now: Instant) {
     if let Some(recorder) = cx.try_global::<Recorder>() {
-        recorder.0.borrow_mut().animation = Some(AnimationTrace::new());
+        recorder.0.borrow_mut().animation = Some(AnimationTrace::new(now));
     }
 }
 
-pub(super) fn record_advance(cx: &App, index: u8) {
+pub(super) fn record_callback(cx: &App, now: Instant, index: u8) {
     if let Some(recorder) = cx.try_global::<Recorder>()
         && let Some(trace) = &mut recorder.0.borrow_mut().animation
     {
-        AnimationTrace::record(&mut trace.advanced, index);
+        trace.record_callback(now, index);
     }
 }
 
@@ -228,9 +258,10 @@ pub(super) fn marker(cx: &App, animation_index: Option<u8>) -> Option<impl IntoE
             |_, _, _| (),
             move |_, (), window, _| {
                 let mut frames = recorder.0.borrow_mut();
-                frames.paint(Instant::now(), window.viewport_size());
+                let now = Instant::now();
+                frames.paint(now, window.viewport_size());
                 if let (Some(trace), Some(index)) = (&mut frames.animation, animation_index) {
-                    AnimationTrace::record(&mut trace.painted, index);
+                    trace.record_paint(now, index);
                 }
             },
         )
@@ -249,8 +280,8 @@ pub(super) struct AnimationProbe {
 }
 
 impl AnimationProbe {
-    pub(super) fn start(&mut self) {
-        self.started = Some(Instant::now());
+    pub(super) fn start(&mut self, now: Instant) {
+        self.started = Some(now);
         self.frame = 0;
     }
 
@@ -262,11 +293,11 @@ impl AnimationProbe {
         self.started.is_some()
     }
 
-    pub(super) fn advance(&mut self) -> bool {
+    pub(super) fn advance(&mut self, now: Instant) -> bool {
         let Some(started) = self.started else {
             return false;
         };
-        self.advance_to(started.elapsed())
+        self.advance_to(now - started)
     }
 
     fn advance_to(&mut self, elapsed: Duration) -> bool {
@@ -332,9 +363,10 @@ mod tests {
     #[test]
     fn animation_advances_by_elapsed_time_and_stops_at_its_last_frame() {
         let mut probe = AnimationProbe::default();
-        assert!(!probe.advance());
+        let at = Instant::now();
+        assert!(!probe.advance(at));
         assert!(!probe.playing());
-        probe.start();
+        probe.start(at);
         assert!(!probe.advance_to(Duration::from_millis(33)));
         assert!(probe.advance_to(Duration::from_millis(34)));
         assert_eq!(probe.frame, 1);
@@ -343,16 +375,31 @@ mod tests {
         assert!(probe.advance_to(Duration::from_secs(7)));
         assert_eq!(probe.frame, LAST_ANIMATION_FRAME);
         assert!(!probe.playing());
-        assert!(!probe.advance());
+        assert!(!probe.advance(at));
     }
 
     #[test]
     fn animation_trace_excludes_idle_and_duplicate_paints() {
-        let mut trace = AnimationTrace::new();
-        for index in [0, 1, 1, 4, LAST_ANIMATION_FRAME, LAST_ANIMATION_FRAME] {
-            AnimationTrace::record(&mut trace.painted, index);
+        let started = Instant::now();
+        let mut trace = AnimationTrace::new(started);
+        for (us, index) in [0, 1, 1, 4, LAST_ANIMATION_FRAME, LAST_ANIMATION_FRAME]
+            .into_iter()
+            .enumerate()
+        {
+            let callback = started + Duration::from_micros(us as u64 * 2);
+            trace.record_callback(callback, index);
+            trace.record_paint(callback + Duration::from_micros(1), index);
         }
-        assert_eq!(trace.painted, [1, 4, LAST_ANIMATION_FRAME]);
+        assert_eq!(trace.advanced, [1, 4, LAST_ANIMATION_FRAME]);
+        assert_eq!(trace.painted, trace.advanced);
+        assert_eq!(trace.callbacks.len(), 6);
+        assert_eq!(trace.paint_us, [3, 7, 9]);
+        let last = started + Duration::from_secs(7);
+        for _ in 0..HISTORY {
+            trace.record_callback(last, LAST_ANIMATION_FRAME);
+        }
+        assert_eq!(trace.callbacks.len(), HISTORY);
+        assert_eq!(trace.discarded_callbacks, 6);
     }
 
     #[test]

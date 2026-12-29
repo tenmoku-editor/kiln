@@ -148,9 +148,11 @@ def animation_changes(window, position):
     xtest.XTestFakeButtonEvent(display, 1, 0, 0)
     x.XFlush(display)
     previous = 0
+    polls = []
     while previous < LAST_ANIMATION_FRAME:
         current = frame_index(sample(window, position))
         elapsed = (time.monotonic_ns() - began) // 1000
+        polls.append(elapsed)
         if elapsed > 12_000_000:
             raise RuntimeError("Animation did not reach its final frame")
         if current is None or not previous <= current <= LAST_ANIMATION_FRAME:
@@ -161,7 +163,7 @@ def animation_changes(window, position):
         time.sleep(0.002)
     if len(timings) < 2:
         raise RuntimeError("Animation completed without an observable intermediate frame")
-    return timings
+    return timings, poll_intervals(polls)
 
 
 def distribution(samples):
@@ -170,6 +172,34 @@ def distribution(samples):
     samples = sorted(samples)
     return {**{f"p{p}": round(samples[math.ceil(len(samples) * p / 100) - 1], 2)
                for p in (50, 95, 99)}, "max": round(samples[-1], 2)}
+
+
+def poll_intervals(stamps):
+    return distribution([after - before for before, after in zip(stamps, stamps[1:])])
+
+
+def animation_stage_timing(indices):
+    callbacks = indices["callbacks"]
+    paint_us = indices["paint_us"]
+    if not callbacks or sorted(callbacks, key=lambda sample: sample[1]) != callbacks:
+        raise RuntimeError("Expected ordered animation callback timestamps")
+    first_callback = {}
+    for index, elapsed in callbacks:
+        if index:
+            first_callback.setdefault(index, elapsed)
+    # Beyond the history limit we cannot pair a paint with its callback.
+    retained_indices = [index for index in indices["advanced"] if index <= callbacks[-1][0]]
+    if list(first_callback) != retained_indices or len(paint_us) != len(indices["painted"]):
+        raise RuntimeError("Animation timestamps disagree with the index trace")
+    before_paint = [elapsed - first_callback[index]
+                    for index, elapsed in zip(indices["painted"], paint_us)
+                    if index in first_callback]
+    if any(elapsed < 0 for elapsed in before_paint):
+        raise RuntimeError("Animation paint preceded its selected callback")
+    return dict(callback_count=len(callbacks), discarded_callbacks=indices["discarded_callbacks"],
+                first_callback_us=callbacks[0][1],
+                callback_intervals_us=poll_intervals([elapsed for _, elapsed in callbacks]),
+                callback_to_content_paint_us=distribution(before_paint))
 
 
 def animation_attribution(timings, indices):
@@ -291,7 +321,7 @@ def trial(binary, enabled, workload, load_cpus, cache_content):
                 if workload == "resize":
                     timings = resize_changes(int(window), position, pixels)
                 elif workload == "animation":
-                    timings = animation_changes(int(window), position)
+                    timings, sampler_intervals = animation_changes(int(window), position)
                 else:
                     timings = theme_changes(int(window))
                 end = stats(app.pid)
@@ -327,10 +357,15 @@ def trial(binary, enabled, workload, load_cpus, cache_content):
         if workload == "animation":
             visible = {"animation_visible_frames": [
                 {"index": index, "elapsed_us": elapsed} for index, elapsed in timings
-            ], "animation_pacing": animation_pacing(timings), "cached_animation_content": cache_content}
+            ], "animation_pacing": animation_pacing(timings),
+                       "x11_sample_intervals_us": sampler_intervals,
+                       "cached_animation_content": cache_content}
             if enabled:
                 visible["animation_attribution"] = animation_attribution(
                     timings, reports[0]["animation_indices"]
+                )
+                visible["animation_stage_timing"] = animation_stage_timing(
+                    reports[0]["animation_indices"]
                 )
         else:
             visible = {f"{workload}_visible_us": timings}

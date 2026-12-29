@@ -112,8 +112,9 @@ impl Gallery {
 
     fn start_animation_probe(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(probe) = &mut self.animation_probe {
-            diagnostics::begin_animation(cx);
-            probe.start();
+            let now = std::time::Instant::now();
+            diagnostics::begin_animation(cx, now);
+            probe.start(now);
             Self::tick_animation_probe(window, cx);
             cx.notify();
         }
@@ -125,8 +126,10 @@ impl Gallery {
             gallery
                 .update(app, |gallery, cx| {
                     if let Some(probe) = &mut gallery.animation_probe {
-                        if probe.advance() {
-                            diagnostics::record_advance(cx, probe.index());
+                        let now = std::time::Instant::now();
+                        let changed = probe.advance(now);
+                        diagnostics::record_callback(cx, now, probe.index());
+                        if changed {
                             cx.notify();
                         }
                         if probe.playing() {

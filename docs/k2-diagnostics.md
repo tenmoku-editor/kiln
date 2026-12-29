@@ -191,6 +191,27 @@ The run used the same debug binary across all launches on the Ryzen 9 5900X with
 
 [Stage attribution trace](evidence/k2/gallery-animation-attribution.json)
 
+## Separate callback timing, content paint and observation
+
+The animation trace records each frame callback's elapsed microseconds and selected index, including callbacks that keep the same index. `animation_indices.callbacks` retains the first 4,096 callbacks and `discarded_callbacks` counts the rest. `paint_us` aligns with the first paint of each index in `painted`. Both use the animation's clock.
+
+The driver reports time between callbacks, time from selection to the first matching content paint, and time between X11 sample completions. The sampling loop has its own clock. A content paint callback precedes renderer submission and display, so its timestamp cannot measure either phase. A long callback interval can reflect time spent rendering the preceding frame.
+
+The comparison above was repeated on the same two physical cores and their SMT siblings with two pinned workers. Per-launch percentiles are measured in milliseconds and the table uses the median across the two launches in each condition.
+
+| Recorder | Cache | Missing indices | Callback interval p95 | Selection to paint p95 | X11 poll interval p95 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Off | Off | 153 | — | — | 5.30 ms |
+| Off | On | 105 | — | — | 5.24 ms |
+| On | Off | 110 | 56.00 ms | 3.85 ms | 5.48 ms |
+| On | On | 42 | 48.02 ms | 1.33 ms | 6.37 ms |
+
+The four instrumented launches missed 152 indices before selection, 0 before content paint and 0 after content paint. The longest callback interval was 143.82 ms, the longest selection-to-paint interval was 4.77 ms and the longest sample interval was 16.79 ms. These are separate intervals measured at their respective stages.
+
+All 28 Gallery tests, formatting and strict Clippy passed. Native theme and resize probes observed all 24 changes per launch with no animation timing data. Native observation used Xvfb and lavapipe at 96 DPI. The host still does not expose the scheduler wakeup counter.
+
+[Callback, paint and X11 timing trace](evidence/k2/gallery-animation-stage-timing.json)
+
 ## Window restoration during parallel work
 
 During workspace verification, a Linux restore test found zero available windows just after releasing two claims. The original run had no process trace. A [regression test](../crates/kiln-core/src/layout_session_tests.rs) retained a duplicate of a claim file, which shares the open file description just as a forked child can before exec. With the old implementation this prevented restoration after the owner dropped its claim.
