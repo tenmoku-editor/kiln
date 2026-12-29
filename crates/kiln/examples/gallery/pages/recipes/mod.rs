@@ -44,6 +44,7 @@ macro_rules! recipe {
             source: include_str!(concat!(stringify!($module), ".rs")),
             preview: |locale, changed, disabled, cx| {
                 $module::example(
+                    stringify!($module),
                     locale,
                     changed,
                     disabled,
@@ -221,6 +222,7 @@ impl RecipesPage {
         let copy = Button::new("copy", Text::verbatim("Copy Rust"))
             .small()
             .ghost()
+            .name(format!("Copy Rust from {}", recipe.filename))
             .debug_selector(|| "recipe-copy".into())
             .on_click(cx.listener(move |page, _, _, cx| {
                 cx.write_to_clipboard(ClipboardItem::new_string(recipe.source.to_owned()));
@@ -278,7 +280,7 @@ impl RecipesPage {
                         div()
                             .id("copied")
                             .role(Role::Status)
-                            .aria_label("Source copied")
+                            .aria_label(format!("Copied {}", recipe.filename))
                             .text_color(secondary)
                             .child("Copied")
                     }))

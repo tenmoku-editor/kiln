@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use kiln::{
-    gpui::{App, IntoElement, Window},
+    gpui::{App, ElementId, IntoElement, Window},
     ui::Button,
 };
 
 pub(crate) fn example(
+    id: impl Into<ElementId>,
     locale: &str,
     changed: bool,
     disabled: bool,
@@ -17,7 +18,7 @@ pub(crate) fn example(
         (_, false) => "Publish",
         (_, true) => "Undo",
     };
-    Button::new("publish", kiln::l10n::Text::verbatim(title))
+    Button::new(id, kiln::l10n::Text::verbatim(title))
         .variant(kiln::ui::ButtonVariant::Primary)
         .disabled(disabled)
         .on_click(move |_, window, cx| on_change(&!changed, window, cx))

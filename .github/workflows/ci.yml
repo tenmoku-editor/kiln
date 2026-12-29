@@ -26,3 +26,8 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo check --locked --workspace --all-targets
       - run: cargo test --locked --workspace
+      - name: Check copied recipes in a standalone Kiln app
+        if: runner.os == 'Linux'
+        run: |
+          export CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target"
+          python3 scripts/check_gallery_consumer.py "$(mktemp -d)" --check --offline

@@ -193,9 +193,14 @@ fn a_file_from_before_roots_were_recorded_is_found_by_its_paths() {
     assert_eq!(found[1].store, rootless);
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn a_closed_window_is_restorable_while_a_child_holds_a_duplicate() {
+    use crate::platform::Os;
+
+    // This exercises Linux flock's shared open file description.
+    if Os::current() != Os::Linux {
+        return;
+    }
     let dir = tempfile::tempdir().unwrap();
     let store = store(&dir);
     let window = store.claim_new().unwrap();

@@ -239,7 +239,7 @@ Choose **Go → Find Recipe** to search by task, key or control name. Try
 Use the **Playground** below the preview to change theme, density, example
 language and motion. **Focus preview** returns the keyboard to the example.
 See the [recipe walkthrough](docs/k2.md) for keyboard navigation and a
-separate consumer that builds with just the public Kiln facade.
+standalone app that builds with all four recipes and just the public Kiln facade.
 
 Set `KILN_GALLERY_DIAGNOSTICS=1` to print [paint intervals and available
 scheduler counters](docs/k2-diagnostics.md) to stderr when the Gallery quits.

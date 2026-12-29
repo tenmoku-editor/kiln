@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use kiln::{
-    gpui::{App, IntoElement, Window},
+    gpui::{App, ElementId, IntoElement, Window},
     ui::Checkbox,
 };
 
 pub(crate) fn example(
+    id: impl Into<ElementId>,
     locale: &str,
     changed: bool,
     disabled: bool,
     on_change: impl Fn(&bool, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    Checkbox::new("line-numbers")
+    Checkbox::new(id)
         .label(if locale == "de-DE" {
             "Zeilennummern"
         } else {

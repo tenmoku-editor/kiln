@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use kiln::{
-    gpui::{App, IntoElement, Window},
+    gpui::{App, ElementId, IntoElement, Window},
     ui::SegmentedControl,
 };
 
 pub(crate) fn example(
+    id: impl Into<ElementId>,
     locale: &str,
     changed: bool,
     disabled: bool,
@@ -15,7 +16,7 @@ pub(crate) fn example(
         "de-DE" => ("Einstellungen für", ["Dich", "Team"]),
         _ => ("Settings scope", ["You", "Team"]),
     };
-    SegmentedControl::new("scope", title)
+    SegmentedControl::new(id, title)
         .segments(labels)
         .selected(usize::from(changed))
         .disabled(disabled)

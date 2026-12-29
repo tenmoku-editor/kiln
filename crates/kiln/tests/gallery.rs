@@ -379,7 +379,7 @@ fn recipe_keys_reach_the_live_control_and_skip_it_when_disabled(cx: &mut TestApp
 }
 
 #[gpui::test]
-fn selecting_a_recipe_resets_the_preview_and_copies_its_compiled_file(cx: &mut TestAppContext) {
+fn selecting_a_recipe_resets_the_preview_and_closes_source(cx: &mut TestAppContext) {
     let (_, cx) = gallery(cx);
     run("gallery.find_recipe", cx);
     draw(cx);
@@ -397,14 +397,52 @@ fn selecting_a_recipe_resets_the_preview_and_copies_its_compiled_file(cx: &mut T
     assert!(cx.debug_bounds("preview:SegmentedControl:0").is_some());
     click("segment:Team", cx);
     assert!(cx.debug_bounds("preview:SegmentedControl:1").is_some());
-    click("recipe-copy", cx);
-    let copied = cx.read_from_clipboard().and_then(|item| item.text());
-    assert_eq!(
-        copied.as_deref(),
-        Some(include_str!(
-            "../examples/gallery/pages/recipes/segmented.rs"
-        ))
-    );
+}
+
+#[gpui::test]
+fn find_and_copy_every_recipe_with_the_keyboard(cx: &mut TestAppContext) {
+    let (_, cx) = gallery(cx);
+    for (query, selected, source) in [
+        (
+            "publish",
+            "preview:Button:0",
+            include_str!("../examples/gallery/pages/recipes/button.rs"),
+        ),
+        (
+            "line numbers",
+            "preview:Checkbox:0",
+            include_str!("../examples/gallery/pages/recipes/checkbox.rs"),
+        ),
+        (
+            "autosave",
+            "preview:Switch:0",
+            include_str!("../examples/gallery/pages/recipes/switch.rs"),
+        ),
+        (
+            "arrow keys",
+            "preview:SegmentedControl:0",
+            include_str!("../examples/gallery/pages/recipes/segmented.rs"),
+        ),
+    ] {
+        cx.simulate_keystrokes(&sec("secondary-f"));
+        draw(cx);
+        cx.simulate_input(query);
+        draw(cx);
+        assert!(cx.debug_bounds(selected).is_some(), "{query}");
+        // Search, sole result, state selector, live control, filename, copy.
+        cx.simulate_keystrokes("tab tab tab tab tab enter");
+        cx.simulate_event(gpui::KeyUpEvent {
+            keystroke: gpui::Keystroke::parse("enter").unwrap(),
+        });
+        draw(cx);
+        assert_eq!(
+            cx.read_from_clipboard()
+                .and_then(|item| item.text())
+                .as_deref(),
+            Some(source),
+            "{query}",
+        );
+    }
 }
 
 fn click_recipe(selector: &'static str, cx: &mut VisualTestContext) {
