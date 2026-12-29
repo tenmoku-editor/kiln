@@ -4,11 +4,12 @@
 
 mod button;
 mod checkbox;
+mod playground;
 mod segmented;
 mod switch;
 
 use gpui::{
-    AnyElement, AppContext as _, ClipboardItem, Context, Div, Entity, Focusable,
+    AnyElement, AppContext as _, ClipboardItem, Context, Div, Entity, FocusHandle, Focusable,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, ScrollHandle,
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
@@ -29,7 +30,7 @@ struct Recipe {
     keys: &'static str,
     filename: &'static str,
     source: &'static str,
-    preview: fn(bool, bool, &mut Context<RecipesPage>) -> AnyElement,
+    preview: fn(&str, bool, bool, &mut Context<RecipesPage>) -> AnyElement,
 }
 
 // Tie the file we display and copy to the module we actually compile.
@@ -41,8 +42,9 @@ macro_rules! recipe {
             keys: $keys,
             filename: concat!(stringify!($module), ".rs"),
             source: include_str!(concat!(stringify!($module), ".rs")),
-            preview: |changed, disabled, cx| {
+            preview: |locale, changed, disabled, cx| {
                 $module::example(
+                    locale,
                     changed,
                     disabled,
                     cx.listener(|page, value: &bool, _, cx| {
@@ -92,6 +94,9 @@ pub(crate) struct RecipesPage {
     show_source: bool,
     copied: bool,
     scroll: ScrollHandle,
+    source_focus: FocusHandle,
+    preview_focus: FocusHandle,
+    playground: playground::Playground,
 }
 
 impl RecipesPage {
@@ -134,6 +139,9 @@ impl RecipesPage {
             show_source: false,
             copied: false,
             scroll: ScrollHandle::default(),
+            source_focus: cx.focus_handle(),
+            preview_focus: cx.focus_handle(),
+            playground: playground::Playground::default(),
         }
     }
 
@@ -165,22 +173,28 @@ impl RecipesPage {
                         ButtonVariant::Ghost
                     })
                     .debug_selector(move || format!("recipe:{}", recipe.title))
-                    .on_click(cx.listener(move |page, _, _, cx| {
+                    .on_click(cx.listener(move |page, _, window, cx| {
+                        if page.preview_focus.contains_focused(window, cx) {
+                            window.focus(&page.source_focus, cx);
+                        }
                         page.select(index);
                         cx.notify();
                     }))
             }))
     }
 
-    fn detail(&self, recipe: &'static Recipe, cx: &mut Context<Self>) -> Div {
+    fn detail(&mut self, recipe: &'static Recipe, window: &Window, cx: &mut Context<Self>) -> Div {
         let colors = cx.theme().colors;
         let secondary = LabelColors::active(cx).secondary;
         let variant = self.variant;
-        let preview = (recipe.preview)(variant == 1, variant == 2, cx);
+        let preview = (recipe.preview)(self.playground.locale(), variant == 1, variant == 2, cx);
         let variants = SegmentedControl::new("variant", "Preview state")
             .segments(["Default", "Changed", "Disabled"])
             .selected(variant)
-            .on_change(cx.listener(|page, index: &usize, _, cx| {
+            .on_change(cx.listener(|page, index: &usize, window, cx| {
+                if *index == 2 && page.preview_focus.contains_focused(window, cx) {
+                    window.focus(&page.source_focus, cx);
+                }
                 page.variant = *index;
                 cx.notify();
             }));
@@ -198,6 +212,7 @@ impl RecipesPage {
             recipe.filename
         ))
         .small()
+        .focus_handle(&self.source_focus)
         .debug_selector(|| "recipe-source".into())
         .on_click(cx.listener(|page, _, _, cx| {
             page.show_source = !page.show_source;
@@ -212,6 +227,7 @@ impl RecipesPage {
                 page.copied = true;
                 cx.notify();
             }));
+        let focused = self.preview_focus.contains_focused(window, cx);
         let mut content = v_flex()
             .gap_3()
             .child(
@@ -227,14 +243,20 @@ impl RecipesPage {
                 h_flex()
                     .justify_center()
                     .items_center()
-                    .h(px(100.))
+                    .h(px(88.))
                     .flex_none()
                     .bg(colors.surface.panel)
                     .border_1()
-                    .border_color(colors.border.default)
+                    .border_color(if focused {
+                        colors.accent.base
+                    } else {
+                        colors.border.default
+                    })
                     .rounded_md()
                     .child(
                         div()
+                            .id("live-preview")
+                            .track_focus(&self.preview_focus)
                             .debug_selector(move || format!("preview:{}:{variant}", recipe.title))
                             .child(preview),
                     ),
@@ -259,7 +281,9 @@ impl RecipesPage {
                             .aria_label("Source copied")
                             .text_color(secondary)
                             .child("Copied")
-                    })),
+                    }))
+                    .child(div().flex_1())
+                    .child(self.focus_button(cx)),
             );
         if self.show_source {
             content = content
@@ -279,13 +303,15 @@ impl RecipesPage {
                         .overflow_x_scroll()
                         .child(recipe.source),
                 );
+        } else {
+            content = content.child(self.playground(window, cx));
         }
         content
     }
 }
 
 impl Render for RecipesPage {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut frame = page_frame("Recipes", "Search by control, task or key. Enter cycles through matches. Tab moves between controls.", cx)
             .on_key_down(|event, window, cx| {
                 if event.keystroke.key == "tab" {
@@ -298,8 +324,10 @@ impl Render for RecipesPage {
                 }
             })
             .child(self.search.clone());
-        if let Some(recipe) = self.matches.get(self.selected) {
-            frame = frame.child(self.results(cx)).child(self.detail(recipe, cx));
+        if let Some(recipe) = self.matches.get(self.selected).copied() {
+            frame = frame
+                .child(self.results(cx))
+                .child(self.detail(recipe, window, cx));
         } else {
             frame = frame.child(
                 div()

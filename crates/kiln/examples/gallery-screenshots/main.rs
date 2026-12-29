@@ -17,6 +17,8 @@
 //! palette, set `KILN_GALLERY_THEME_FILE` to the path of a Kiln theme.
 //! `KILN_GALLERY_CONTRAST=high` applies the user contrast preference.
 //!
+//! Recipe scenes accept `KILN_GALLERY_LOCALE=en-US|de-DE`,
+//! `KILN_GALLERY_MOTION=standard|reduced` and `KILN_GALLERY_FOCUS=preview`.
 //! The goldens are drawn by Metal on macOS, and only macOS compares with
 //! them: elsewhere the comparison says so and exits cleanly. `render`
 //! works wherever GPUI has a headless renderer, as on Linux with a Vulkan
@@ -125,6 +127,33 @@ fn capture(
         cx.update_window(window.into(), |_, window, cx| {
             view.update(cx, |page, cx| page.open_menu(window, cx));
         })?;
+    }
+    if let Ok(view) = page_view.clone().downcast::<pages::RecipesPage>() {
+        settle.observe(&view, cx);
+        let locale = std::env::var("KILN_GALLERY_LOCALE").unwrap_or_else(|_| "en-US".into());
+        let reduced = match std::env::var("KILN_GALLERY_MOTION").as_deref() {
+            Ok("standard") | Err(_) => false,
+            Ok("reduced") => true,
+            Ok(_) => return Err("expected standard or reduced motion".into()),
+        };
+        let focus = match std::env::var("KILN_GALLERY_FOCUS").as_deref() {
+            Ok("preview") => true,
+            Err(_) => false,
+            Ok(_) => return Err("expected preview focus".into()),
+        };
+        let valid = cx.update_window(window.into(), |_, window, cx| {
+            let valid = view.update(cx, |page, cx| page.configure_scene(&locale, reduced, cx));
+            if focus {
+                // Populate the real tab order before moving focus.
+                window.draw(cx).clear(cx);
+                window.dispatch_keystroke(Keystroke::parse("f19").expect("a key"), cx);
+                view.update(cx, |page, cx| page.focus_example(window, cx));
+            }
+            valid
+        })?;
+        if !valid {
+            return Err("expected recipe locale en-US or de-DE".into());
+        }
     }
     if let Ok(view) = page_view.downcast::<ListsPage>() {
         settle.observe(&view, cx);

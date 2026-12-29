@@ -3,6 +3,9 @@
 //! The gallery's window: a header with the theme switcher, a sidebar of
 //! pages beside the page shown, split by a SplitPane, and a status bar.
 
+#[path = "diagnostics.rs"]
+pub(crate) mod diagnostics;
+
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, ClickEvent, Context, Div, Entity, FocusHandle,
     Focusable, InteractiveElement as _, IntoElement, ParentElement as _, PromptLevel, Render,
@@ -266,6 +269,7 @@ impl Render for Gallery {
             .child(self.header(cx))
             .child(div().flex_1().min_h_0().child(self.split.clone()))
             .child(self.status_bar(cx))
+            .children(diagnostics::marker(cx))
     }
 }
 

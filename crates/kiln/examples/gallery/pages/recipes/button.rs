@@ -6,11 +6,17 @@ use kiln::{
 };
 
 pub(crate) fn example(
+    locale: &str,
     changed: bool,
     disabled: bool,
     on_change: impl Fn(&bool, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    let title = if changed { "Undo" } else { "Publish" };
+    let title = match (locale, changed) {
+        ("de-DE", false) => "Veröffentlichen",
+        ("de-DE", true) => "Rückgängig",
+        (_, false) => "Publish",
+        (_, true) => "Undo",
+    };
     Button::new("publish", kiln::l10n::Text::verbatim(title))
         .variant(kiln::ui::ButtonVariant::Primary)
         .disabled(disabled)

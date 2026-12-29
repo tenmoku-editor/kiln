@@ -6,12 +6,17 @@ use kiln::{
 };
 
 pub(crate) fn example(
+    locale: &str,
     changed: bool,
     disabled: bool,
     on_change: impl Fn(&bool, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    SegmentedControl::new("scope", "Settings scope")
-        .segments(["You", "Team"])
+    let (title, labels) = match locale {
+        "de-DE" => ("Einstellungen für", ["Dich", "Team"]),
+        _ => ("Settings scope", ["You", "Team"]),
+    };
+    SegmentedControl::new("scope", title)
+        .segments(labels)
         .selected(usize::from(changed))
         .disabled(disabled)
         .on_change(move |index, window, cx| on_change(&(*index == 1), window, cx))

@@ -24,6 +24,12 @@ use crate::{app::Gallery, settings::GallerySettings};
 fn main() {
     kiln::application().run(|cx: &mut App| {
         kiln::init(cx, setup::with_user_files(setup::config()));
+        // Examples can share test-support features with the screenshot
+        // harness. Enable live tweens here, respecting reduced motion.
+        kiln::ui::set_motion(true, cx);
+        if std::env::var("KILN_GALLERY_DIAGNOSTICS").as_deref() == Ok("1") {
+            app::diagnostics::install(cx);
+        }
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
                 cx.quit();

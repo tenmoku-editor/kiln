@@ -406,3 +406,102 @@ fn selecting_a_recipe_resets_the_preview_and_copies_its_compiled_file(cx: &mut T
         ))
     );
 }
+
+fn click_recipe(selector: &'static str, cx: &mut VisualTestContext) {
+    let bounds = cx.debug_bounds(selector).expect(selector);
+    cx.simulate_click(bounds.center(), Modifiers::none());
+    draw(cx);
+}
+
+#[gpui::test]
+fn playground_changes_geometry_and_language_without_losing_state(cx: &mut TestAppContext) {
+    use kiln::ui::{ControlDensity, control_density};
+    let (_, cx) = gallery(cx);
+    run("gallery.find_recipe", cx);
+    draw(cx);
+    let initial = cx.debug_bounds("preview:Button:0").unwrap();
+    click_recipe("segment:Deutsch", cx);
+    let german = cx.debug_bounds("preview:Button:0").unwrap();
+    assert!(german.size.width > initial.size.width);
+    click_recipe("preview:Button:0", cx);
+    click_recipe("segment:Compact", cx);
+    assert_eq!(cx.read(control_density), ControlDensity::Compact);
+    let compact = cx.debug_bounds("preview:Button:1").unwrap();
+    assert!(compact.size.height < initial.size.height);
+    click_recipe("segment:Light", cx);
+    assert_eq!(cx.read(|cx| cx.theme().appearance), Appearance::Light);
+    run("gallery.toggle_theme", cx);
+    assert_eq!(cx.read(|cx| cx.theme().appearance), Appearance::Dark);
+    click_recipe("segment:Comfortable", cx);
+    let comfy = cx.debug_bounds("preview:Button:1").unwrap();
+    assert_eq!(comfy.size.height, initial.size.height);
+    click_recipe("recipe:SegmentedControl", cx);
+    assert!(cx.debug_bounds("segment:Dich").is_some());
+    click_recipe("segment:English", cx);
+    assert!(cx.debug_bounds("segment:You").is_some());
+}
+
+#[gpui::test]
+fn playground_focus_targets_each_live_recipe(cx: &mut TestAppContext) {
+    let (_, cx) = gallery(cx);
+    run("gallery.find_recipe", cx);
+    draw(cx);
+    for (recipe, key, changed) in [
+        ("recipe:Button", "enter", "preview:Button:1"),
+        ("recipe:Checkbox", "space", "preview:Checkbox:1"),
+        ("recipe:Switch", "space", "preview:Switch:1"),
+        (
+            "recipe:SegmentedControl",
+            "right",
+            "preview:SegmentedControl:1",
+        ),
+    ] {
+        click_recipe(recipe, cx);
+        click_recipe("focus-example", cx);
+        cx.simulate_keystrokes(key);
+        cx.simulate_event(gpui::KeyUpEvent {
+            keystroke: gpui::Keystroke::parse(key).unwrap(),
+        });
+        draw(cx);
+        assert!(cx.debug_bounds(changed).is_some(), "{recipe}");
+        assert!(cx.debug_bounds("focus-ring").is_some());
+        click_recipe("segment:Disabled", cx);
+        assert!(cx.debug_bounds("focus-ring").is_none());
+        // Disabling the focused example hands the keyboard back to View source.
+        cx.simulate_keystrokes("enter");
+        cx.simulate_event(gpui::KeyUpEvent {
+            keystroke: gpui::Keystroke::parse("enter").unwrap(),
+        });
+        draw(cx);
+        assert!(cx.debug_bounds("recipe-code").is_some(), "{recipe}");
+        click_recipe("focus-example", cx);
+        assert!(cx.debug_bounds("focus-ring").is_none());
+    }
+}
+
+#[gpui::test]
+fn playground_replay_is_bounded_and_respects_system_motion(cx: &mut TestAppContext) {
+    use kiln::ui::{MOTION_MAX, motion_enabled, take_tween_frames};
+    let (_, cx) = gallery(cx);
+    run("gallery.find_recipe", cx);
+    draw(cx);
+    click_recipe("segment:Reduced", cx);
+    assert!(!cx.read(motion_enabled));
+    take_tween_frames();
+    click_recipe("replay", cx);
+    assert!(!take_tween_frames().frames.iter().any(|frame| frame.running));
+    click_recipe("segment:Standard", cx);
+    assert!(cx.read(motion_enabled));
+    click_recipe("replay", cx);
+    assert!(take_tween_frames().frames.iter().any(|frame| frame.running));
+    cx.executor().advance_clock(MOTION_MAX);
+    cx.update(|window, cx| window.simulate_next_frame(cx));
+    draw(cx);
+    assert!(!take_tween_frames().frames.last().unwrap().running);
+    cx.update(|_, cx| cx.set_reduce_motion(true));
+    draw(cx);
+    click_recipe("segment:Standard", cx);
+    assert!(!cx.read(motion_enabled));
+    click_recipe("replay", cx);
+    assert!(!take_tween_frames().frames.iter().any(|frame| frame.running));
+}

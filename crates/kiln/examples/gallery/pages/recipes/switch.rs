@@ -6,12 +6,17 @@ use kiln::{
 };
 
 pub(crate) fn example(
+    locale: &str,
     changed: bool,
     disabled: bool,
     on_change: impl Fn(&bool, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
     Switch::new("autosave")
-        .label("Autosave")
+        .label(if locale == "de-DE" {
+            "Automatisch speichern"
+        } else {
+            "Autosave"
+        })
         .on(changed)
         .disabled(disabled)
         .on_change(on_change)
