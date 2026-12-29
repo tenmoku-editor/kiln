@@ -36,6 +36,7 @@ pub(crate) const KEY_CONTEXT: &str = "gallery";
 pub(crate) struct Gallery {
     focus: FocusHandle,
     page: Page,
+    animation_probe: Option<diagnostics::AnimationProbe>,
     /// Each page's view, in [`Page::ALL`] order, kept while another is
     /// shown so its state survives.
     pages: Vec<AnyView>,
@@ -91,6 +92,7 @@ impl Gallery {
         Self {
             focus: cx.focus_handle(),
             page,
+            animation_probe: None,
             pages,
             prompts,
             recipes,
@@ -98,6 +100,37 @@ impl Gallery {
             split,
             _subscriptions: subscriptions,
         }
+    }
+
+    #[allow(dead_code, reason = "enabled only by the native Gallery entry point")]
+    pub(crate) fn enable_animation_probe(&mut self) {
+        self.animation_probe = Some(diagnostics::AnimationProbe::default());
+    }
+
+    fn start_animation_probe(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(probe) = &mut self.animation_probe {
+            probe.start();
+            Self::tick_animation_probe(window, cx);
+            cx.notify();
+        }
+    }
+
+    fn tick_animation_probe(window: &Window, cx: &mut Context<Self>) {
+        let gallery = cx.weak_entity();
+        window.on_next_frame(move |window, app| {
+            gallery
+                .update(app, |gallery, cx| {
+                    if let Some(probe) = &mut gallery.animation_probe {
+                        if probe.advance() {
+                            cx.notify();
+                        }
+                        if probe.playing() {
+                            Self::tick_animation_probe(window, cx);
+                        }
+                    }
+                })
+                .ok();
+        });
     }
 
     #[allow(dead_code, reason = "for tests/gallery.rs")]
@@ -253,6 +286,7 @@ impl Render for Gallery {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = cx.theme().colors;
         v_flex()
+            .relative()
             .key_context(KEY_CONTEXT)
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::next_page))
@@ -269,6 +303,20 @@ impl Render for Gallery {
             .child(self.header(cx))
             .child(div().flex_1().min_h_0().child(self.split.clone()))
             .child(self.status_bar(cx))
+            .children(self.animation_probe.as_ref().map(|probe| {
+                probe.element().on_mouse_down(
+                    gpui::MouseButton::Left,
+                    cx.listener(|gallery, _, window, cx| {
+                        if gallery
+                            .animation_probe
+                            .as_ref()
+                            .is_some_and(|probe| !probe.playing())
+                        {
+                            gallery.start_animation_probe(window, cx);
+                        }
+                    }),
+                )
+            }))
             .children(diagnostics::marker(cx))
     }
 }

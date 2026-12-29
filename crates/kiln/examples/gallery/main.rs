@@ -39,7 +39,13 @@ fn main() {
         let spec = WindowSpec::main(setup::APP_NAME);
         let window = cx
             .open_window(kiln::window_options(&spec, cx), |window, cx| {
-                let gallery = cx.new(|cx| Gallery::new(window, cx));
+                let gallery = cx.new(|cx| {
+                    let mut gallery = Gallery::new(window, cx);
+                    if std::env::var("KILN_GALLERY_ANIMATION_PROBE").as_deref() == Ok("1") {
+                        gallery.enable_animation_probe();
+                    }
+                    gallery
+                });
                 let focus = gallery.focus_handle(cx);
                 window.focus(&focus, cx);
                 // The frame, the menus where they're drawn in the window, and

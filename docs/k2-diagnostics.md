@@ -79,6 +79,44 @@ The measurements describe the Gallery content paint callback and X11 pixel chang
 
 [Two-core resize trace](evidence/k2/gallery-resize.json) · [Two-core repeat](evidence/k2/gallery-resize-repeat.json) · [One-CPU resize trace](evidence/k2/gallery-resize-one-cpu.json)
 
+## Sustained animation under CPU contention
+
+The Gallery benchmark can opt into a six-second animation with a 30 Hz target. A small strip in the sidebar moves a progress indicator and draws an indexed color marker. Click the strip to start it manually with `KILN_GALLERY_ANIMATION_PROBE=1`. The Gallery computes the index from elapsed time and stops requesting frames at index 180. Missed indices remain visible in the measurements. The workload uses the same code with the recorder off or on.
+
+The external driver opens Recipes and samples the marker over X11 about every 2 ms. Each trace records index and elapsed microseconds from the click. This includes renderer and sampler delays. Intervals start at the first observed update. The final index is counted as an update. A gap of more than 50 ms exceeds one and a half frame periods at 30 Hz. A missing index can mean a missed update or one that the sampler did not observe. The passive paint counts include setup and shutdown. They count callbacks independently of the pixel sampler.
+
+Repeat the paired comparison with and without CPU contention. The loaded condition runs one busy process pinned to each listed logical CPU during playback. The driver records their elapsed CPU ticks to verify the load. This host used Ubuntu 26.04, Ryzen 9 5900X, a 1000 × 660 X11 window and the lavapipe software renderer. Both profiles used the same debug binary and CPU mask.
+
+```bash
+cargo build --locked --offline -p kiln --example gallery
+bin=${CARGO_TARGET_DIR:-target}/debug/examples/gallery
+export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json
+runner=(taskset -c 8-9,20-21 xvfb-run -a -s '-screen 0 1200x820x24 -dpi 96')
+"${runner[@]}" python3 scripts/gallery_diagnostics.py "$bin" --workload animation \
+    > /tmp/gallery-animation-unloaded.json
+"${runner[@]}" python3 scripts/gallery_diagnostics.py "$bin" --workload animation --load-cpus 8 9 \
+    > /tmp/gallery-animation-contended.json
+```
+
+The animation workload additionally requires libXtst. Choose CPU affinity and a contention level for the host. Use the same mask on both sides of each paired comparison. The load processes stop when the driver closes their control pipes, including on driver interruption.
+
+| Measure | Unloaded off | Unloaded on | First loaded off | First loaded on | Second loaded off | Second loaded on |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Observed updates out of 720 | 719 | 717 | 569 | 643 | 501 | 509 |
+| Visible interval p50 (ms) | 32.09 | 32.05 | 46.25 | 33.27 | 48.00 | 47.98 |
+| Visible interval p95 (ms) | 47.94 | 48.06 | 50.31 | 50.44 | 51.38 | 50.27 |
+| Visible interval p99 (ms) | 48.84 | 48.76 | 67.19 | 63.00 | 66.72 | 52.60 |
+| Visible intervals above 50 ms | 1 | 2 | 33 | 35 | 52 | 28 |
+| Active runnable wait (ms) | 0.18 | 0.31 | 35.64 | 27.20 | 16.46 | 15.79 |
+
+The table pools visible intervals across four launches per condition using nearest-rank percentiles. The runnable wait row is the median per-launch total across each six-second active phase. The load processes each used 5.3–6.1 seconds of scheduled CPU time during loaded samples.
+
+The unloaded p95 values differed by 0.12 ms. Under contention, both runs saw fewer visible updates and longer gaps in each recorder condition. Across loaded pairs, the count difference moved from 74 more updates with the recorder to eight more, while p95 changed from 0.12 ms higher to 1.10 ms lower. An earlier trial with a development build and the first version of the load loop showed 16 fewer visible updates with the recorder enabled. The measurements leave the recorder's effect under load inconclusive. Runnable wait was higher with the load, and the interval also includes rendering and X11 sampling. Direct scheduler wakeup counts remained unavailable.
+
+The first loaded measurement in the table preceded the pipe-managed worker. It used a continuous busy loop pinned to the same CPUs. The second loaded measurement used the final driver. The X11 marker and Gallery binary were identical across the three saved profiles. The theme and resize regression checks each confirmed all 96 requested redraws per recorder condition. Kiln's Linux workspace suite passed 1,641 tests with 45 ignored. No physical display or macOS measurements were made.
+
+[Unloaded animation](evidence/k2/gallery-animation-unloaded.json) · [First loaded animation](evidence/k2/gallery-animation-contended-first.json) · [Second loaded animation](evidence/k2/gallery-animation-contended.json)
+
 ## Window restoration during parallel work
 
 During workspace verification, a Linux restore test found zero available windows just after releasing two claims. The original run had no process trace. A [regression test](../crates/kiln-core/src/layout_session_tests.rs) retained a duplicate of a claim file, which shares the open file description just as a forked child can before exec. With the old implementation this prevented restoration after the owner dropped its claim.

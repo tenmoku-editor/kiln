@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Paired Linux Gallery runs. Run under Xvfb with a path to the debug binary."""
 import argparse
+from contextlib import contextmanager
 import ctypes as c
 import hashlib
 import json
@@ -8,6 +9,7 @@ import os
 import platform
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -23,6 +25,7 @@ x.XFlush.argtypes = [c.c_void_p]
 
 WIDE = (1000, 660)
 NARROW = (872, 620)
+LAST_ANIMATION_FRAME = 180
 
 
 def sample(window, position):
@@ -115,10 +118,96 @@ def resize_changes(window, position, pixels):
     return timings
 
 
-def trial(binary, enabled, workload):
+def frame_index(pixel):
+    index = (pixel >> 8) & 0xff
+    if (pixel >> 16) & 0xff == 0xe5 and (pixel & 0xff) == (index * 97) % 256:
+        return index
+    return None
+
+
+def animation_position(window):
+    # Find the idle marker within the Gallery's strip, below the native
+    # title and menu chrome. The run stays at the calibrated window size.
+    column = [(20, y) for y in range(112, 212)]
+    rows = [point for point in column if frame_index(sample(window, point)) == 0]
+    if len(rows) != 12:
+        raise RuntimeError(f"Expected a 12-pixel animation marker, found {len(rows)} pixels")
+    return rows[len(rows) // 2]
+
+
+def animation_changes(window, position):
+    xtest = c.CDLL("libXtst.so.6")
+    xtest.XTestFakeMotionEvent.argtypes = [c.c_void_p, c.c_int, c.c_int, c.c_int, c.c_ulong]
+    xtest.XTestFakeButtonEvent.argtypes = [c.c_void_p, c.c_uint, c.c_int, c.c_ulong]
+    timings = []
+    began = time.monotonic_ns()
+    xtest.XTestFakeMotionEvent(display, 0, *position, 0)
+    xtest.XTestFakeButtonEvent(display, 1, 1, 0)
+    xtest.XTestFakeButtonEvent(display, 1, 0, 0)
+    x.XFlush(display)
+    previous = 0
+    while previous < LAST_ANIMATION_FRAME:
+        current = frame_index(sample(window, position))
+        elapsed = (time.monotonic_ns() - began) // 1000
+        if elapsed > 12_000_000:
+            raise RuntimeError("Animation did not reach its final frame")
+        if current is None or not previous <= current <= LAST_ANIMATION_FRAME:
+            raise RuntimeError("Unexpected animation marker state")
+        if current != previous:
+            timings.append((current, elapsed))
+            previous = current
+        time.sleep(0.002)
+    if len(timings) < 2:
+        raise RuntimeError("Animation completed without an observable intermediate frame")
+    return timings
+
+
+# The worker polls the read end of a pipe so it stops even if the
+# driver is interrupted before it can clean up.
+BUSY_WORKER = """import select
+import sys
+
+while not select.select([sys.stdin], [], [], 0)[0]:
+    sum(range(10_000))
+"""
+
+
+@contextmanager
+def contend(cpus):
+    workers = []
+    try:
+        for cpu in cpus:
+            workers.append(subprocess.Popen(
+                ["taskset", "-c", str(cpu), sys.executable, "-c", BUSY_WORKER],
+                stdin=subprocess.PIPE,
+            ))
+        if workers:
+            time.sleep(0.2)
+        yield workers
+    finally:
+        for worker in workers:
+            worker.stdin.close()
+        for worker in workers:
+            try:
+                worker.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                worker.kill()
+                worker.wait()
+
+
+def contention_ticks(workers):
+    if any(worker.poll() is not None for worker in workers):
+        raise RuntimeError("A contention worker exited during the sample")
+    return [stats(worker.pid)["cpu_ticks"] for worker in workers]
+
+
+def trial(binary, enabled, workload, load_cpus):
     with tempfile.TemporaryDirectory() as root, tempfile.TemporaryFile() as log:
         env = dict(os.environ, KILN_GALLERY_THEME="dark", KILN_GALLERY_CONFIG_DIR=root)
         env.pop("KILN_GALLERY_DIAGNOSTICS", None)
+        env.pop("KILN_GALLERY_ANIMATION_PROBE", None)
+        if workload == "animation":
+            env["KILN_GALLERY_ANIMATION_PROBE"] = "1"
         env.pop("WAYLAND_DISPLAY", None)
         if enabled:
             env["KILN_GALLERY_DIAGNOSTICS"] = "1"
@@ -142,12 +231,25 @@ def trial(binary, enabled, workload):
                 # narrow size and in the header background at the wide size.
                 position = (680, 42)
                 pixels = calibrate_resize(int(window), position)
+            elif workload == "animation":
+                position = animation_position(int(window))
             start = stats(app.pid)
             time.sleep(1)
             idle = stats(app.pid)
-            timings = (resize_changes(int(window), position, pixels) if workload == "resize"
-                       else theme_changes(int(window)))
-            end = stats(app.pid)
+            with contend(load_cpus) as workers:
+                load_before = contention_ticks(workers)
+                active = stats(app.pid)
+                if workload == "resize":
+                    timings = resize_changes(int(window), position, pixels)
+                elif workload == "animation":
+                    timings = animation_changes(int(window), position)
+                else:
+                    timings = theme_changes(int(window))
+                end = stats(app.pid)
+                load_ticks = [after - before
+                              for before, after in zip(load_before, contention_ticks(workers))]
+                if any(ticks <= 0 for ticks in load_ticks):
+                    raise RuntimeError("A contention worker did no measurable CPU work")
             key("ctrl+q")
             if app.wait(timeout=5):
                 raise RuntimeError("Gallery failed to quit cleanly")
@@ -173,21 +275,34 @@ def trial(binary, enabled, workload):
                 raise RuntimeError("Cadence classes do not account for all retained intervals")
             if not 0 <= report["first_content_paint_us"] <= report["elapsed_us"]:
                 raise RuntimeError("First Gallery paint is outside the measurement interval")
-        return dict(enabled=enabled, idle=delta(start, idle), active=delta(idle, end),
-                    **{f"{workload}_visible_us": timings},
-                    report=reports[0] if reports else None)
+        if workload == "animation":
+            visible = {"animation_visible_frames": [
+                {"index": index, "elapsed_us": elapsed} for index, elapsed in timings
+            ]}
+        else:
+            visible = {f"{workload}_visible_us": timings}
+        return dict(enabled=enabled, idle=delta(start, idle), active=delta(active, end),
+                    load_cpu_ticks=load_ticks, **visible, report=reports[0] if reports else None)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
-    parser.add_argument("--workload", choices=("theme", "resize"), default="theme")
+    parser.add_argument("--workload", choices=("theme", "resize", "animation"), default="theme")
+    parser.add_argument("--load-cpus", type=int, nargs="+", default=(),
+                        help="pin one busy process to each listed CPU during animation")
     args = parser.parse_args()
+    cpus = os.sched_getaffinity(0)
+    if args.load_cpus and args.workload != "animation":
+        parser.error("--load-cpus requires --workload animation")
+    if not set(args.load_cpus).issubset(cpus) or len(set(args.load_cpus)) != len(args.load_cpus):
+        parser.error("--load-cpus needs distinct CPUs in the driver's affinity mask")
     binary = args.binary.resolve()
     with binary.open("rb") as handle:
         digest = hashlib.file_digest(handle, "sha256").hexdigest()
-    trials = [trial(binary, side, args.workload) for pair in range(4) for side in
+    trials = [trial(binary, side, args.workload, args.load_cpus) for pair in range(4) for side in
               ((False, True) if pair % 2 == 0 else (True, False))]
     print(json.dumps(dict(binary_sha256=digest, ticks_per_second=os.sysconf("SC_CLK_TCK"),
-                          workload=args.workload, kernel=platform.release(), cpus=sorted(os.sched_getaffinity(0)),
+                          workload=args.workload, kernel=platform.release(), cpus=sorted(cpus),
+                          load_cpus=args.load_cpus,
                           trials=trials), indent=2))

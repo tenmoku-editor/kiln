@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! One bounded recorder for the single-window Gallery. No polling or animation frames.
+//! Gallery-only diagnostics and an independent animation workload.
 
 use std::{
     cell::RefCell,
@@ -10,7 +10,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-use gpui::{App, Global, IntoElement, Pixels, Size, Styled as _, canvas};
+use gpui::{
+    App, Div, Global, IntoElement, ParentElement as _, Pixels, Size, Styled as _, canvas, div, px,
+    rgb,
+};
 use serde_json::{Value, json};
 
 const HISTORY: usize = 4096;
@@ -193,10 +196,108 @@ pub(super) fn marker(cx: &App) -> Option<impl IntoElement> {
     )
 }
 
+const ANIMATION_FPS: u128 = 30;
+const LAST_ANIMATION_FRAME: u8 = 180;
+
+#[derive(Default)]
+pub(super) struct AnimationProbe {
+    started: Option<Instant>,
+    frame: u8,
+}
+
+impl AnimationProbe {
+    pub(super) fn start(&mut self) {
+        self.started = Some(Instant::now());
+        self.frame = 0;
+    }
+
+    pub(super) fn playing(&self) -> bool {
+        self.started.is_some()
+    }
+
+    pub(super) fn advance(&mut self) -> bool {
+        let Some(started) = self.started else {
+            return false;
+        };
+        self.advance_to(started.elapsed())
+    }
+
+    fn advance_to(&mut self, elapsed: Duration) -> bool {
+        let frame = (elapsed.as_nanos() * ANIMATION_FPS / 1_000_000_000)
+            .min(u128::from(LAST_ANIMATION_FRAME)) as u8;
+        if frame == LAST_ANIMATION_FRAME {
+            self.started = None;
+        }
+        let changed = frame != self.frame;
+        self.frame = frame;
+        changed
+    }
+
+    pub(super) fn element(&self) -> Div {
+        let frame = self.frame;
+        // The X11 sampler reads the frame index from a solid square. The
+        // repeated blue-channel pattern distinguishes it from nearby UI.
+        let marker = rgb(0xe5_00_00 | (u32::from(frame) << 8) | u32::from(frame.wrapping_mul(97)));
+        div()
+            .absolute()
+            .left(px(12.))
+            .top(px(112.))
+            .w(px(168.))
+            .h(px(28.))
+            .bg(rgb(0x20252e))
+            .cursor_pointer()
+            .child(
+                div()
+                    .absolute()
+                    .left(px(2.))
+                    .top(px(8.))
+                    .size(px(12.))
+                    .bg(marker),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .top(px(12.))
+                    .left(px(20.))
+                    .w(px(140.))
+                    .h(px(4.))
+                    .bg(rgb(0x505a69)),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .top(px(8.))
+                    .left(px(
+                        20. + f32::from(frame) / f32::from(LAST_ANIMATION_FRAME) * 128.
+                    ))
+                    .size(px(12.))
+                    .rounded_full()
+                    .bg(rgb(0xebd078)),
+            )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use gpui::{px, size};
+
+    #[test]
+    fn animation_advances_by_elapsed_time_and_stops_at_its_last_frame() {
+        let mut probe = AnimationProbe::default();
+        assert!(!probe.advance());
+        assert!(!probe.playing());
+        probe.start();
+        assert!(!probe.advance_to(Duration::from_millis(33)));
+        assert!(probe.advance_to(Duration::from_millis(34)));
+        assert_eq!(probe.frame, 1);
+        assert!(probe.advance_to(Duration::from_millis(167)));
+        assert_eq!(probe.frame, 5);
+        assert!(probe.advance_to(Duration::from_secs(7)));
+        assert_eq!(probe.frame, LAST_ANIMATION_FRAME);
+        assert!(!probe.playing());
+        assert!(!probe.advance());
+    }
 
     #[test]
     fn bounded_intervals_preserve_total_paints_and_use_nearest_rank() {
