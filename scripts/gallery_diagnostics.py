@@ -172,6 +172,22 @@ def distribution(samples):
                for p in (50, 95, 99)}, "max": round(samples[-1], 2)}
 
 
+def animation_attribution(timings, indices):
+    expected = set(range(1, LAST_ANIMATION_FRAME + 1))
+    visible = {index for index, _ in timings}
+    advanced, painted = (indices[name] for name in ("advanced", "painted"))
+    if any(series != sorted(set(series)) for series in (advanced, painted)):
+        raise RuntimeError("Animation paint and advance indices must increase")
+    advanced, painted = set(advanced), set(painted)
+    if not visible <= painted <= advanced <= expected:
+        raise RuntimeError("Animation indices disagree between callbacks, paint and X11")
+    return {
+        "missed_before_advance": sorted(expected - advanced),
+        "missed_before_paint": sorted(advanced - painted),
+        "missed_after_paint": sorted(painted - visible),
+    }
+
+
 def animation_pacing(timings):
     first_index, first_us = timings[0]
     gaps = [(index - previous, elapsed - before)
@@ -312,6 +328,10 @@ def trial(binary, enabled, workload, load_cpus, cache_content):
             visible = {"animation_visible_frames": [
                 {"index": index, "elapsed_us": elapsed} for index, elapsed in timings
             ], "animation_pacing": animation_pacing(timings), "cached_animation_content": cache_content}
+            if enabled:
+                visible["animation_attribution"] = animation_attribution(
+                    timings, reports[0]["animation_indices"]
+                )
         else:
             visible = {f"{workload}_visible_us": timings}
         return dict(enabled=enabled, idle=delta(start, idle), active=delta(active, end),

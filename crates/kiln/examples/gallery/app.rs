@@ -112,6 +112,7 @@ impl Gallery {
 
     fn start_animation_probe(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(probe) = &mut self.animation_probe {
+            diagnostics::begin_animation(cx);
             probe.start();
             Self::tick_animation_probe(window, cx);
             cx.notify();
@@ -125,6 +126,7 @@ impl Gallery {
                 .update(app, |gallery, cx| {
                     if let Some(probe) = &mut gallery.animation_probe {
                         if probe.advance() {
+                            diagnostics::record_advance(cx, probe.index());
                             cx.notify();
                         }
                         if probe.playing() {
@@ -330,7 +332,12 @@ impl Render for Gallery {
                     }),
                 )
             }))
-            .children(diagnostics::marker(cx))
+            .children(diagnostics::marker(
+                cx,
+                self.animation_probe
+                    .as_ref()
+                    .map(diagnostics::AnimationProbe::index),
+            ))
     }
 }
 

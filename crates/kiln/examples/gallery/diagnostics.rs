@@ -37,6 +37,7 @@ struct Frames {
     first: Option<Instant>,
     last: Option<Paint>,
     intervals: VecDeque<Interval>,
+    animation: Option<AnimationTrace>,
 }
 
 impl Frames {
@@ -143,6 +144,29 @@ fn delta(before: Option<u64>, after: Option<u64>) -> Option<u64> {
     after?.checked_sub(before?)
 }
 
+struct AnimationTrace {
+    advanced: Vec<u8>,
+    painted: Vec<u8>,
+}
+
+impl AnimationTrace {
+    fn new() -> Self {
+        let capacity = usize::from(LAST_ANIMATION_FRAME);
+        Self {
+            advanced: Vec::with_capacity(capacity),
+            painted: Vec::with_capacity(capacity),
+        }
+    }
+
+    fn record(indices: &mut Vec<u8>, index: u8) {
+        // A frame may paint more than once if another part of the window
+        // refreshes. Exclude the marker's initial, idle index.
+        if index > indices.last().copied().unwrap_or(0) {
+            indices.push(index);
+        }
+    }
+}
+
 #[derive(Clone, Default)]
 struct Recorder(Rc<RefCell<Frames>>);
 
@@ -168,6 +192,10 @@ pub(crate) fn install(cx: &mut App) {
             "paint_interval_us": frames.distribution(|_| true),
             "viewport_change_paints": frames.viewport_change_paints,
             "paint_cadence": frames.cadence(),
+            "animation_indices": frames.animation.as_ref().map(|trace| json!({
+                "advanced": trace.advanced,
+                "painted": trace.painted,
+            })),
             "main_thread_wakeups": delta(before.wakeups, end.wakeups),
             "main_thread_voluntary_switches": delta(before.voluntary_switches, end.voluntary_switches),
             "main_thread_involuntary_switches": delta(before.involuntary_switches, end.involuntary_switches),
@@ -179,16 +207,31 @@ pub(crate) fn install(cx: &mut App) {
     }).detach();
 }
 
-pub(super) fn marker(cx: &App) -> Option<impl IntoElement> {
+pub(super) fn begin_animation(cx: &App) {
+    if let Some(recorder) = cx.try_global::<Recorder>() {
+        recorder.0.borrow_mut().animation = Some(AnimationTrace::new());
+    }
+}
+
+pub(super) fn record_advance(cx: &App, index: u8) {
+    if let Some(recorder) = cx.try_global::<Recorder>()
+        && let Some(trace) = &mut recorder.0.borrow_mut().animation
+    {
+        AnimationTrace::record(&mut trace.advanced, index);
+    }
+}
+
+pub(super) fn marker(cx: &App, animation_index: Option<u8>) -> Option<impl IntoElement> {
     let recorder = cx.try_global::<Recorder>()?.clone();
     Some(
         canvas(
             |_, _, _| (),
             move |_, (), window, _| {
-                recorder
-                    .0
-                    .borrow_mut()
-                    .paint(Instant::now(), window.viewport_size());
+                let mut frames = recorder.0.borrow_mut();
+                frames.paint(Instant::now(), window.viewport_size());
+                if let (Some(trace), Some(index)) = (&mut frames.animation, animation_index) {
+                    AnimationTrace::record(&mut trace.painted, index);
+                }
             },
         )
         .absolute()
@@ -209,6 +252,10 @@ impl AnimationProbe {
     pub(super) fn start(&mut self) {
         self.started = Some(Instant::now());
         self.frame = 0;
+    }
+
+    pub(super) fn index(&self) -> u8 {
+        self.frame
     }
 
     pub(super) fn playing(&self) -> bool {
@@ -297,6 +344,15 @@ mod tests {
         assert_eq!(probe.frame, LAST_ANIMATION_FRAME);
         assert!(!probe.playing());
         assert!(!probe.advance());
+    }
+
+    #[test]
+    fn animation_trace_excludes_idle_and_duplicate_paints() {
+        let mut trace = AnimationTrace::new();
+        for index in [0, 1, 1, 4, LAST_ANIMATION_FRAME, LAST_ANIMATION_FRAME] {
+            AnimationTrace::record(&mut trace.painted, index);
+        }
+        assert_eq!(trace.painted, [1, 4, LAST_ANIMATION_FRAME]);
     }
 
     #[test]

@@ -158,6 +158,39 @@ The Linux workspace suite passed 1,641 tests with 45 ignored. Both native theme 
 
 [Contended pacing comparison](evidence/k2/gallery-pacing-loaded.json) · [Quiet pacing comparison](evidence/k2/gallery-pacing-unloaded.json)
 
+## Attribute unobserved animation indices
+
+With diagnostics and the animation probe both enabled, the Gallery saves two bounded sequences for the last animation. `animation_indices.advanced` records the indices selected by the desktop frame callback. `animation_indices.painted` records the corresponding Gallery content paint callbacks. Each contains at most 180 indices. Duplicate paints and the idle index zero are excluded. The sequences are emitted at quit alongside the paint and scheduler totals. The public Kiln crates have no recorder.
+
+Compare these sequences with `animation_visible_frames` from the same launch:
+
+| Field | Meaning |
+| --- | --- |
+| `missed_before_advance` | The frame callback moved straight past these elapsed-time indices. |
+| `missed_before_paint` | The callback selected these indices without a corresponding content paint callback. |
+| `missed_after_paint` | The content paint callback recorded these indices, but the X11 sampler did not observe them. |
+
+The last category includes work between the paint callback and presentation, as well as sampler timing. It cannot distinguish a renderer stall, presentation timing or a sample delayed by CPU contention. A missing index before advance can also reflect time spent on an earlier render delaying the next frame callback. The driver validates the three stages against the same expected sequence and fails if any observed index is absent from an earlier stage.
+
+```bash
+probe_runner=(taskset -c 10-11,22-23 xvfb-run -a -s '-screen 0 1200x820x24 -dpi 96')
+"${probe_runner[@]}" python3 scripts/gallery_diagnostics.py "$bin" \
+    --workload animation --compare-animation-cache --pairs 2 --load-cpus 10 11
+```
+
+In two matched pairs under CPU contention, each condition expected 360 updates. The enabled launches attributed all 179 missing indices to advancement after the corresponding deadline. Every selected index reached both the paint callback and the X11 sampler.
+
+| Recorder | Cache | Skipped before advance | Skipped before paint | Unobserved after paint | Total unobserved |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Off | Off | — | — | — | 113 |
+| Off | On | — | — | — | 70 |
+| On | Off | 134 | 0 | 0 | 134 |
+| On | On | 45 | 0 | 0 | 45 |
+
+The run used the same debug binary across all launches on the Ryzen 9 5900X with software-rendered Xvfb at 96 DPI. The busy workers used 4.87–6.06 seconds of scheduled CPU time each during the six-second animation. Runnable wait varied from 15.31 to 316.73 ms across launches. This sample localizes the missing Gallery indices without isolating recorder overhead or determining why each callback ran late. It measures Gallery animation on Linux. Scheduler wakeups, physical presentation and macOS remain unverified.
+
+[Stage attribution trace](evidence/k2/gallery-animation-attribution.json)
+
 ## Window restoration during parallel work
 
 During workspace verification, a Linux restore test found zero available windows just after releasing two claims. The original run had no process trace. A [regression test](../crates/kiln-core/src/layout_session_tests.rs) retained a duplicate of a claim file, which shares the open file description just as a forked child can before exec. With the old implementation this prevented restoration after the owner dropped its claim.
