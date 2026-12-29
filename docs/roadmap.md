@@ -4,6 +4,8 @@ This plan serves the [product vision](vision.md) under the [architecture and ext
 
 ## K0 · Establish the baseline
 
+**Started.** The [Linux evidence record](k0.md) links the capability matrix, paired smoke traces and a first converter exercise. Sustained profiling and the shell initialization decision remain open.
+
 | Ticket | Requires | Deliverable and exit |
 | --- | --- | --- |
 | K0.1 | Current checkout | Inventory existing controls, theme roles, Gallery pages, command registration, shell services and test coverage. Record a capability matrix with source links, missing states and current defaults. Reproduce Notes, Gallery and host tests. |
