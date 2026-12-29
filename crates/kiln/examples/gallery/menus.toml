@@ -26,6 +26,10 @@ command = "gallery.next_page"
 title = "Previous Page"
 command = "gallery.previous_page"
 
+[[menus.items]]
+title = "Find Recipe"
+command = "gallery.find_recipe"
+
 [[menus]]
 name = "Window"
 

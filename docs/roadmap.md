@@ -28,6 +28,8 @@ This plan serves the [product vision](vision.md) under the [architecture and ext
 
 ## K2 · Make the Gallery a development tool
 
+**K2.1 verified on Linux.** [Four searchable recipes](k2.md) provide live control states, keyboard guidance and reusable Rust source. The playground and diagnostics remain open.
+
 | Ticket | Requires | Deliverable and exit |
 | --- | --- | --- |
 | K2.1 | K0.1 | Extend the [existing Gallery](../README.md#the-gallery) with searchable entries, runnable state variants, keyboard usage and links to exact example source. Verify search and navigation headlessly. |

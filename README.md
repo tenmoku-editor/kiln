@@ -234,6 +234,11 @@ its config directory (`~/.config/kiln-gallery` on Linux, or
 `$KILN_GALLERY_CONFIG_DIR`) and applies them as they're saved.
 `tests/gallery.rs` drives it headless.
 
+Choose **Go → Find Recipe** to search by task, key or control name. Try
+`autosave`, change the live switch, then open its source or copy the Rust.
+See the [recipe walkthrough](docs/k2.md) for keyboard navigation and a
+separate consumer that builds with just the public Kiln facade.
+
 ## The host example
 
 `crates/kiln/examples/host` is Kiln Chat, a small chat-like app that uses

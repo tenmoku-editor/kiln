@@ -305,3 +305,104 @@ fn gallery_popup_preserves_selection_and_restores_keyboard_focus(cx: &mut TestAp
     draw(cx);
     assert!(cx.debug_bounds("repeat-popup").is_none());
 }
+
+#[gpui::test]
+fn find_recipe_filters_cycles_and_recovers_from_no_matches(cx: &mut TestAppContext) {
+    let (gallery, cx) = gallery(cx);
+    cx.simulate_keystrokes(&sec("secondary-f"));
+    draw(cx);
+    assert_eq!(page(&gallery, cx), Page::Recipes);
+    cx.simulate_input("  TOggle  space ");
+    draw(cx);
+    assert!(cx.debug_bounds("recipe:Button").is_none());
+    assert!(cx.debug_bounds("preview:Checkbox:0").is_some());
+    cx.simulate_keystrokes("enter");
+    draw(cx);
+    assert!(cx.debug_bounds("preview:Switch:0").is_some());
+    cx.simulate_keystrokes("enter");
+    draw(cx);
+    assert!(cx.debug_bounds("preview:Checkbox:0").is_some());
+
+    cx.simulate_input("nonsense");
+    cx.simulate_keystrokes("enter");
+    draw(cx);
+    assert!(cx.debug_bounds("no-recipes").is_some());
+    assert!(cx.debug_bounds("recipe-copy").is_none());
+    assert!(cx.debug_bounds("preview:Checkbox:0").is_none());
+
+    cx.simulate_keystrokes(&sec("secondary-a"));
+    cx.simulate_input("arrow keys");
+    draw(cx);
+    assert!(cx.debug_bounds("preview:SegmentedControl:0").is_some());
+    cx.simulate_keystrokes(&sec("secondary-]"));
+    draw(cx);
+    assert_eq!(page(&gallery, cx), Page::Controls);
+    run("gallery.find_recipe", cx);
+    draw(cx);
+    assert!(cx.debug_bounds("preview:SegmentedControl:0").is_some());
+    assert!(cx.debug_bounds("recipe:Button").is_none());
+    // Invoking Find again selects the retained query for replacement.
+    cx.simulate_input("line numbers");
+    draw(cx);
+    assert!(cx.debug_bounds("preview:Checkbox:0").is_some());
+}
+
+#[gpui::test]
+fn recipe_keys_reach_the_live_control_and_skip_it_when_disabled(cx: &mut TestAppContext) {
+    let (_, cx) = gallery(cx);
+    run("gallery.find_recipe", cx);
+    draw(cx);
+    cx.simulate_input("autosave");
+    draw(cx);
+    // Search, sole match, state selector, live switch.
+    cx.simulate_keystrokes("tab tab tab space");
+    cx.simulate_event(gpui::KeyUpEvent {
+        keystroke: gpui::Keystroke::parse("space").unwrap(),
+    });
+    draw(cx);
+    assert!(cx.debug_bounds("preview:Switch:1").is_some());
+    cx.simulate_keystrokes("shift-tab end");
+    draw(cx);
+    let disabled = cx.debug_bounds("preview:Switch:2").unwrap();
+    cx.simulate_keystrokes("tab enter");
+    cx.simulate_event(gpui::KeyUpEvent {
+        keystroke: gpui::Keystroke::parse("enter").unwrap(),
+    });
+    draw(cx);
+    assert!(
+        cx.debug_bounds("recipe-code").is_some(),
+        "Tab skipped the disabled switch and reached View source"
+    );
+    cx.simulate_click(disabled.center(), Modifiers::none());
+    draw(cx);
+    assert!(cx.debug_bounds("preview:Switch:2").is_some());
+}
+
+#[gpui::test]
+fn selecting_a_recipe_resets_the_preview_and_copies_its_compiled_file(cx: &mut TestAppContext) {
+    let (_, cx) = gallery(cx);
+    run("gallery.find_recipe", cx);
+    draw(cx);
+    let click = |selector: &'static str, cx: &mut VisualTestContext| {
+        let bounds = cx.debug_bounds(selector).expect(selector);
+        cx.simulate_click(bounds.center(), Modifiers::none());
+        draw(cx);
+    };
+    click("preview:Button:0", cx);
+    assert!(cx.debug_bounds("preview:Button:1").is_some());
+    click("recipe-source", cx);
+    assert!(cx.debug_bounds("recipe-code").is_some());
+    click("recipe:SegmentedControl", cx);
+    assert!(cx.debug_bounds("recipe-code").is_none());
+    assert!(cx.debug_bounds("preview:SegmentedControl:0").is_some());
+    click("segment:Team", cx);
+    assert!(cx.debug_bounds("preview:SegmentedControl:1").is_some());
+    click("recipe-copy", cx);
+    let copied = cx.read_from_clipboard().and_then(|item| item.text());
+    assert_eq!(
+        copied.as_deref(),
+        Some(include_str!(
+            "../examples/gallery/pages/recipes/segmented.rs"
+        ))
+    );
+}

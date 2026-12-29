@@ -8,6 +8,7 @@ mod controls;
 mod layout;
 mod lists;
 mod prompts;
+mod recipes;
 mod text;
 mod theme;
 
@@ -27,6 +28,7 @@ pub(crate) use controls::ControlsPage;
 pub(crate) use layout::LayoutPage;
 pub(crate) use lists::ListsPage;
 pub(crate) use prompts::PromptsPage;
+pub(crate) use recipes::RecipesPage;
 pub(crate) use text::TextPage;
 pub(crate) use theme::ThemePage;
 
@@ -41,6 +43,7 @@ pub(crate) enum Page {
     Chrome,
     Prompts,
     Theme,
+    Recipes,
 }
 
 impl Page {
@@ -52,6 +55,7 @@ impl Page {
         Page::Chrome,
         Page::Prompts,
         Page::Theme,
+        Page::Recipes,
     ];
 
     pub(crate) fn title(self) -> &'static str {
@@ -63,6 +67,7 @@ impl Page {
             Page::Chrome => "Chrome",
             Page::Prompts => "Prompts",
             Page::Theme => "Theme",
+            Page::Recipes => "Recipes",
         }
     }
 

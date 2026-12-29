@@ -19,9 +19,10 @@ use kiln::{
 use kiln_l10n::Text;
 
 use crate::{
-    commands::{NextPage, PreviousPage, ShowPrompt, ToggleTheme},
+    commands::{FindRecipe, NextPage, PreviousPage, ShowPrompt, ToggleTheme},
     pages::{
-        ChromePage, ControlsPage, LayoutPage, ListsPage, Page, PromptsPage, TextPage, ThemePage,
+        ChromePage, ControlsPage, LayoutPage, ListsPage, Page, PromptsPage, RecipesPage, TextPage,
+        ThemePage,
     },
     settings::GallerySettings,
 };
@@ -36,6 +37,7 @@ pub(crate) struct Gallery {
     /// shown so its state survives.
     pages: Vec<AnyView>,
     prompts: Entity<PromptsPage>,
+    recipes: Entity<RecipesPage>,
     sidebar: Entity<List<PageList>>,
     /// The sidebar, then the page shown.
     split: Entity<SplitPane>,
@@ -45,6 +47,7 @@ pub(crate) struct Gallery {
 impl Gallery {
     pub(crate) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let prompts = cx.new(PromptsPage::new);
+        let recipes = cx.new(|cx| RecipesPage::new(window, cx));
         let pages: Vec<AnyView> = Page::ALL
             .iter()
             .map(|page| match page {
@@ -54,6 +57,7 @@ impl Gallery {
                 Page::Layout => cx.new(|cx| LayoutPage::new(window, cx)).into(),
                 Page::Chrome => cx.new(|_| ChromePage::new()).into(),
                 Page::Prompts => prompts.clone().into(),
+                Page::Recipes => recipes.clone().into(),
                 Page::Theme => cx.new(|_| ThemePage).into(),
             })
             .collect();
@@ -86,6 +90,7 @@ impl Gallery {
             page,
             pages,
             prompts,
+            recipes,
             sidebar,
             split,
             _subscriptions: subscriptions,
@@ -122,6 +127,12 @@ impl Gallery {
 
     fn previous_page(&mut self, _: &PreviousPage, window: &mut Window, cx: &mut Context<Self>) {
         self.show(self.page.previous(), window, cx);
+    }
+
+    fn find_recipe(&mut self, _: &FindRecipe, window: &mut Window, cx: &mut Context<Self>) {
+        self.show(Page::Recipes, window, cx);
+        self.recipes
+            .update(cx, |page, cx| page.focus_search(window, cx));
     }
 
     fn toggle_theme(&mut self, _: &ToggleTheme, _: &mut Window, cx: &mut Context<Self>) {
@@ -205,7 +216,8 @@ impl Gallery {
 
     fn status_bar(&self, cx: &mut Context<Self>) -> StatusBarFrame {
         let theme = ui_theme(cx);
-        let hints: [(CommandId, _); 4] = [
+        let hints: [(CommandId, _); 5] = [
+            (FindRecipe::id(), "recipes"),
             (NextPage::id(), "next page"),
             (PreviousPage::id(), "previous page"),
             (ToggleTheme::id(), "toggle theme"),
@@ -242,6 +254,7 @@ impl Render for Gallery {
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::next_page))
             .on_action(cx.listener(Self::previous_page))
+            .on_action(cx.listener(Self::find_recipe))
             .on_action(cx.listener(Self::toggle_theme))
             .on_action(cx.listener(Self::show_prompt))
             .size_full()

@@ -12,6 +12,8 @@ kiln::commands!(
         NextPage,
         /// Previous Page
         PreviousPage,
+        /// Find Recipe
+        FindRecipe,
         /// Toggle Theme
         ToggleTheme,
         /// Show Prompt
