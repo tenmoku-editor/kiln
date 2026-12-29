@@ -4,6 +4,7 @@ import ctypes as c
 import hashlib
 import json
 import os
+import platform
 from pathlib import Path
 import subprocess
 import sys
@@ -33,13 +34,27 @@ def sample(window):
 def stats(pid):
     fields = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
     status = Path(f"/proc/{pid}/status").read_text()
-    switches = next(line.split()[1] for line in status.splitlines()
-                    if line.startswith("voluntary_ctxt_switches:"))
-    return int(fields[11]) + int(fields[12]), int(switches)
+    switches = dict(line.split(":", 1) for line in status.splitlines())
+    try:
+        cpu_ns, runnable_wait_ns, timeslices = map(
+            int, Path(f"/proc/{pid}/schedstat").read_text().split()
+        )
+        if (cpu_ns, runnable_wait_ns, timeslices) == (0, 0, 0):
+            cpu_ns = runnable_wait_ns = None
+    except (OSError, ValueError):
+        cpu_ns = runnable_wait_ns = None
+    return dict(cpu_ticks=int(fields[11]) + int(fields[12]),
+                main_voluntary_switches=int(switches["voluntary_ctxt_switches"]),
+                main_involuntary_switches=int(switches["nonvoluntary_ctxt_switches"]),
+                main_cpu_ns=cpu_ns, main_runnable_wait_ns=runnable_wait_ns)
 
 
 def delta(before, after):
-    return dict(cpu_ticks=after[0] - before[0], main_voluntary_switches=after[1] - before[1])
+    values = {}
+    for key, start in before.items():
+        end = after[key]
+        values[key] = end - start if start is not None and end is not None and end >= start else None
+    return values
 
 
 def key(keys):
@@ -96,8 +111,12 @@ def trial(binary, enabled):
                    b'"gallery_diagnostics"' in line]
         if len(reports) != int(enabled):
             raise RuntimeError("Unexpected diagnostics count")
-        if enabled and reports[0]["content_paints"] < len(timings):
-            raise RuntimeError("Missing content paint callbacks")
+        if enabled:
+            report = reports[0]
+            if report["content_paints"] < len(timings):
+                raise RuntimeError("Missing content paint callbacks")
+            if not 0 <= report["first_content_paint_us"] <= report["elapsed_us"]:
+                raise RuntimeError("First Gallery paint is outside the measurement interval")
         return dict(enabled=enabled, idle=delta(start, idle), active=delta(idle, end),
                     theme_visible_us=timings, report=reports[0] if reports else None)
 
@@ -109,4 +128,5 @@ if __name__ == "__main__":
     trials = [trial(binary, side) for pair in range(4) for side in
               ((False, True) if pair % 2 == 0 else (True, False))]
     print(json.dumps(dict(binary_sha256=digest, ticks_per_second=os.sysconf("SC_CLK_TCK"),
+                          kernel=platform.release(), cpus=sorted(os.sched_getaffinity(0)),
                           trials=trials), indent=2))

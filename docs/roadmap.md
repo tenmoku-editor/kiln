@@ -28,7 +28,7 @@ This plan serves the [product vision](vision.md) under the [architecture and ext
 
 ## K2 · Make the Gallery a development tool
 
-**K2.1 and K2.2 verified on Linux.** [Four searchable recipes](k2.md) provide live control states, keyboard guidance and reusable Rust source. The [playground](k2.md#k22--compare-a-live-recipe) exercises theme, density, locale, focus and motion. [K2.3 diagnostics](k2-diagnostics.md) passed four Linux on/off comparisons. The scheduler wakeup counter still needs a host exposing that signal.
+**K2.1 and K2.2 verified on Linux.** [Four searchable recipes](k2.md) provide live control states, keyboard guidance and reusable Rust source. The [playground](k2.md#k22--compare-a-live-recipe) exercises theme, density, locale, focus and motion. [K2.3 diagnostics](k2-diagnostics.md) record first content paint and per-thread CPU time and runnable wait, with paired Linux verification on two CPU profiles. The scheduler wakeup counter still needs a host exposing that signal.
 
 | Ticket | Requires | Deliverable and exit |
 | --- | --- | --- |

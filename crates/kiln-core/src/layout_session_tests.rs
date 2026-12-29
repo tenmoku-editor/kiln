@@ -192,3 +192,22 @@ fn a_file_from_before_roots_were_recorded_is_found_by_its_paths() {
     assert_eq!(found[0].store, a);
     assert_eq!(found[1].store, rootless);
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_closed_window_is_restorable_while_a_child_holds_a_duplicate() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = store(&dir);
+    let window = store.claim_new().unwrap();
+    let id = window.id();
+    store.write(&window, json!({})).unwrap();
+    // Like a forked child before exec, this holds the same open file description.
+    let inherited = window.lock.try_clone().unwrap();
+    assert!(store.restorable().is_empty());
+    drop(window);
+    let restored = store.restorable();
+    assert_eq!(restored.len(), 1);
+    assert_eq!(restored[0].0.id(), id);
+    drop(inherited);
+    assert!(store.claim(id).unwrap().is_none());
+}

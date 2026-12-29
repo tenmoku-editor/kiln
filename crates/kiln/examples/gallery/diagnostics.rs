@@ -12,6 +12,7 @@ const HISTORY: usize = 4096;
 #[derive(Default)]
 struct Frames {
     paints: u64,
+    first: Option<Instant>,
     last: Option<Instant>,
     intervals: VecDeque<u128>,
 }
@@ -25,6 +26,8 @@ impl Frames {
             }
             self.intervals
                 .push_back(now.duration_since(last).as_micros());
+        } else {
+            self.first = Some(now);
         }
     }
 
@@ -52,17 +55,46 @@ fn counter(input: &str, name: &str) -> Option<u64> {
     })
 }
 
+struct RunTime {
+    cpu_ns: u64,
+    runnable_wait_ns: u64,
+}
+
+fn run_time(input: &str) -> Option<RunTime> {
+    let mut fields = input.split_whitespace();
+    let cpu_ns = fields.next()?.parse().ok()?;
+    let runnable_wait_ns = fields.next()?.parse().ok()?;
+    let timeslices = fields.next()?.parse::<u64>().ok()?;
+    // The kernel can return three zeroes when scheduler accounting is inactive.
+    if fields.next().is_some() || (cpu_ns, runnable_wait_ns, timeslices) == (0, 0, 0) {
+        return None;
+    }
+    Some(RunTime {
+        cpu_ns,
+        runnable_wait_ns,
+    })
+}
+
+fn wakeups(sched: &str) -> Option<u64> {
+    counter(sched, "nr_wakeups").or_else(|| counter(sched, "se.statistics.nr_wakeups"))
+}
+
 struct Schedule {
     wakeups: Option<u64>,
     voluntary_switches: Option<u64>,
+    involuntary_switches: Option<u64>,
+    run_time: Option<RunTime>,
 }
 
 impl Schedule {
     fn read() -> Self {
         let sched = fs::read_to_string("/proc/thread-self/sched").unwrap_or_default();
+        let schedstat = fs::read_to_string("/proc/thread-self/schedstat").unwrap_or_default();
         Self {
-            wakeups: counter(&sched, "se.statistics.nr_wakeups"),
+            wakeups: wakeups(&sched),
             voluntary_switches: counter(&sched, "nr_voluntary_switches"),
+            involuntary_switches: counter(&sched, "nr_involuntary_switches"),
+            run_time: run_time(&schedstat),
         }
     }
 }
@@ -85,13 +117,20 @@ pub(crate) fn install(cx: &mut App) {
     cx.on_app_quit(move |_| {
         let end = Schedule::read();
         let frames = recorder.0.borrow();
+        let run_time_delta = |get: fn(&RunTime) -> u64| {
+            delta(before.run_time.as_ref().map(get), end.run_time.as_ref().map(get))
+        };
         let report = json!({
             "gallery_diagnostics": 1,
             "elapsed_us": started.elapsed().as_micros(),
             "content_paints": frames.paints,
+            "first_content_paint_us": frames.first.map(|first| (first - started).as_micros()),
             "paint_interval_us": frames.distribution(),
             "main_thread_wakeups": delta(before.wakeups, end.wakeups),
             "main_thread_voluntary_switches": delta(before.voluntary_switches, end.voluntary_switches),
+            "main_thread_involuntary_switches": delta(before.involuntary_switches, end.involuntary_switches),
+            "main_thread_cpu_ns": run_time_delta(|run_time| run_time.cpu_ns),
+            "main_thread_runnable_wait_ns": run_time_delta(|run_time| run_time.runnable_wait_ns),
         });
         eprintln!("{report}");
         std::future::ready(())
@@ -121,7 +160,9 @@ mod tests {
     fn bounded_intervals_preserve_total_paints_and_use_nearest_rank() {
         let mut frames = Frames::default();
         let mut at = Instant::now();
-        frames.paint(at);
+        let first = at;
+        assert_eq!(frames.first, None);
+        frames.paint(first);
         assert_eq!(frames.distribution(), Value::Null);
         for gap in 1..=100 {
             at += Duration::from_micros(gap);
@@ -136,6 +177,7 @@ mod tests {
             frames.paint(at);
         }
         assert_eq!(frames.paints, HISTORY as u64 + 101);
+        assert_eq!(frames.first, Some(first));
         assert_eq!(frames.distribution()["count"], HISTORY);
         assert_eq!(frames.distribution()["max"], 7);
     }
@@ -143,14 +185,24 @@ mod tests {
     #[test]
     fn unavailable_wakeups_are_distinct_from_switch_counts_and_zero() {
         let sample = "nr_voluntary_switches : 23\nse.statistics.nr_wakeups_local : 15\n";
-        assert_eq!(counter(sample, "se.statistics.nr_wakeups"), None);
+        assert_eq!(wakeups(sample), None);
         assert_eq!(counter(sample, "nr_voluntary_switches"), Some(23));
-        assert_eq!(
-            counter("se.statistics.nr_wakeups : 0", "se.statistics.nr_wakeups"),
-            Some(0)
-        );
+        assert_eq!(wakeups("se.statistics.nr_wakeups : 0"), Some(0));
+        assert_eq!(wakeups("nr_wakeups : 6"), Some(6));
+        assert_eq!(wakeups("nr_wakeups : bogus"), None);
         assert_eq!(delta(Some(5), Some(7)), Some(2));
         assert_eq!(delta(None, Some(7)), None);
         assert_eq!(delta(Some(10), Some(1)), None);
+    }
+
+    #[test]
+    fn run_time_distinguishes_zero_wait_from_unavailable_accounting() {
+        let times = run_time("40181000 0 27\n").unwrap();
+        assert_eq!(times.cpu_ns, 40181000);
+        assert_eq!(times.runnable_wait_ns, 0);
+        assert!(run_time("0 0 0").is_none());
+        assert!(run_time("21 400").is_none());
+        assert!(run_time("21 400 7 5").is_none());
+        assert!(run_time("21 unavailable 7").is_none());
     }
 }

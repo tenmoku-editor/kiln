@@ -1,0 +1,430 @@
+{
+  "binary_sha256": "19848f086c178adedfadc16bd6479d5675dff0fc37283651a62d98f8d3243345",
+  "ticks_per_second": 100,
+  "kernel": "7.0.0-48-generic",
+  "cpus": [
+    8
+  ],
+  "trials": [
+    {
+      "enabled": false,
+      "idle": {
+        "cpu_ticks": 0,
+        "main_voluntary_switches": 62,
+        "main_involuntary_switches": 1,
+        "main_cpu_ns": 2233293,
+        "main_runnable_wait_ns": 74460
+      },
+      "active": {
+        "cpu_ticks": 122,
+        "main_voluntary_switches": 270,
+        "main_involuntary_switches": 330,
+        "main_cpu_ns": 188444919,
+        "main_runnable_wait_ns": 104224355
+      },
+      "theme_visible_us": [
+        46560,
+        52109,
+        53998,
+        54869,
+        55527,
+        56703,
+        52984,
+        55611,
+        56218,
+        76573,
+        64052,
+        62470,
+        47737,
+        57779,
+        69040,
+        64125,
+        90761,
+        82700,
+        75446,
+        94135,
+        74028,
+        61739,
+        64217,
+        81647
+      ],
+      "report": null
+    },
+    {
+      "enabled": true,
+      "idle": {
+        "cpu_ticks": 0,
+        "main_voluntary_switches": 63,
+        "main_involuntary_switches": 0,
+        "main_cpu_ns": 2375567,
+        "main_runnable_wait_ns": 4256279
+      },
+      "active": {
+        "cpu_ticks": 120,
+        "main_voluntary_switches": 259,
+        "main_involuntary_switches": 367,
+        "main_cpu_ns": 221900883,
+        "main_runnable_wait_ns": 149467895
+      },
+      "theme_visible_us": [
+        51075,
+        51532,
+        57336,
+        66575,
+        54079,
+        79237,
+        66312,
+        70997,
+        67637,
+        63821,
+        62293,
+        59613,
+        101719,
+        56016,
+        50775,
+        63429,
+        50028,
+        70429,
+        54368,
+        62744,
+        55025,
+        56812,
+        79917,
+        48846
+      ],
+      "report": {
+        "gallery_diagnostics": 1,
+        "elapsed_us": 4911231,
+        "content_paints": 31,
+        "first_content_paint_us": 315140,
+        "paint_interval_us": {
+          "count": 30,
+          "p50": 85026,
+          "p95": 565961,
+          "p99": 1308065,
+          "max": 1308065
+        },
+        "main_thread_wakeups": null,
+        "main_thread_voluntary_switches": 449,
+        "main_thread_involuntary_switches": 579,
+        "main_thread_cpu_ns": 618658633,
+        "main_thread_runnable_wait_ns": 265369447
+      }
+    },
+    {
+      "enabled": true,
+      "idle": {
+        "cpu_ticks": 0,
+        "main_voluntary_switches": 63,
+        "main_involuntary_switches": 0,
+        "main_cpu_ns": 4640499,
+        "main_runnable_wait_ns": 16486405
+      },
+      "active": {
+        "cpu_ticks": 115,
+        "main_voluntary_switches": 275,
+        "main_involuntary_switches": 302,
+        "main_cpu_ns": 203609768,
+        "main_runnable_wait_ns": 106426043
+      },
+      "theme_visible_us": [
+        61251,
+        71151,
+        56970,
+        54767,
+        52605,
+        72715,
+        58468,
+        52997,
+        75466,
+        52411,
+        59989,
+        59186,
+        55713,
+        58584,
+        64082,
+        47958,
+        49380,
+        69256,
+        61155,
+        50461,
+        66978,
+        56731,
+        70018,
+        57240
+      ],
+      "report": {
+        "gallery_diagnostics": 1,
+        "elapsed_us": 4864940,
+        "content_paints": 31,
+        "first_content_paint_us": 252618,
+        "paint_interval_us": {
+          "count": 30,
+          "p50": 84840,
+          "p95": 603458,
+          "p99": 1322682,
+          "max": 1322682
+        },
+        "main_thread_wakeups": null,
+        "main_thread_voluntary_switches": 478,
+        "main_thread_involuntary_switches": 498,
+        "main_thread_cpu_ns": 530597731,
+        "main_thread_runnable_wait_ns": 174904735
+      }
+    },
+    {
+      "enabled": false,
+      "idle": {
+        "cpu_ticks": 0,
+        "main_voluntary_switches": 63,
+        "main_involuntary_switches": 0,
+        "main_cpu_ns": 3215549,
+        "main_runnable_wait_ns": 18468632
+      },
+      "active": {
+        "cpu_ticks": 116,
+        "main_voluntary_switches": 279,
+        "main_involuntary_switches": 346,
+        "main_cpu_ns": 202913333,
+        "main_runnable_wait_ns": 90622242
+      },
+      "theme_visible_us": [
+        74865,
+        49232,
+        73204,
+        54235,
+        51890,
+        51669,
+        56598,
+        53532,
+        66286,
+        53602,
+        66578,
+        60787,
+        74513,
+        55056,
+        55493,
+        56174,
+        64440,
+        52864,
+        71786,
+        60662,
+        57400,
+        57811,
+        52120,
+        53412
+      ],
+      "report": null
+    },
+    {
+      "enabled": false,
+      "idle": {
+        "cpu_ticks": 1,
+        "main_voluntary_switches": 62,
+        "main_involuntary_switches": 0,
+        "main_cpu_ns": 3942400,
+        "main_runnable_wait_ns": 14045949
+      },
+      "active": {
+        "cpu_ticks": 126,
+        "main_voluntary_switches": 286,
+        "main_involuntary_switches": 306,
+        "main_cpu_ns": 207247566,
+        "main_runnable_wait_ns": 153381261
+      },
+      "theme_visible_us": [
+        62410,
+        65493,
+        70658,
+        63361,
+        92196,
+        49634,
+        54324,
+        56599,
+        54369,
+        65571,
+        96580,
+        84497,
+        78971,
+        80162,
+        80039,
+        79120,
+        47192,
+        74020,
+        70620,
+        48004,
+        76376,
+        61124,
+        85157,
+        51537
+      ],
+      "report": null
+    },
+    {
+      "enabled": true,
+      "idle": {
+        "cpu_ticks": 1,
+        "main_voluntary_switches": 63,
+        "main_involuntary_switches": 0,
+        "main_cpu_ns": 6759978,
+        "main_runnable_wait_ns": 28186336
+      },
+      "active": {
+        "cpu_ticks": 140,
+        "main_voluntary_switches": 272,
+        "main_involuntary_switches": 309,
+        "main_cpu_ns": 209895747,
+        "main_runnable_wait_ns": 157471662
+      },
+      "theme_visible_us": [
+        164139,
+        103644,
+        89720,
+        81114,
+        88232,
+        85495,
+        84642,
+        97780,
+        106024,
+        106477,
+        100238,
+        78237,
+        53113,
+        50322,
+        60563,
+        76973,
+        78921,
+        79247,
+        71114,
+        56370,
+        52887,
+        54908,
+        56043,
+        53846
+      ],
+      "report": {
+        "gallery_diagnostics": 1,
+        "elapsed_us": 5344271,
+        "content_paints": 31,
+        "first_content_paint_us": 315663,
+        "paint_interval_us": {
+          "count": 30,
+          "p50": 107698,
+          "p95": 590707,
+          "p99": 1322071,
+          "max": 1322071
+        },
+        "main_thread_wakeups": null,
+        "main_thread_voluntary_switches": 458,
+        "main_thread_involuntary_switches": 529,
+        "main_thread_cpu_ns": 578285915,
+        "main_thread_runnable_wait_ns": 250856047
+      }
+    },
+    {
+      "enabled": true,
+      "idle": {
+        "cpu_ticks": 0,
+        "main_voluntary_switches": 63,
+        "main_involuntary_switches": 0,
+        "main_cpu_ns": 2727541,
+        "main_runnable_wait_ns": 623840
+      },
+      "active": {
+        "cpu_ticks": 101,
+        "main_voluntary_switches": 261,
+        "main_involuntary_switches": 201,
+        "main_cpu_ns": 179002996,
+        "main_runnable_wait_ns": 54747279
+      },
+      "theme_visible_us": [
+        47436,
+        54553,
+        57327,
+        51086,
+        57282,
+        53398,
+        54539,
+        54184,
+        55499,
+        56219,
+        53504,
+        56021,
+        53754,
+        56151,
+        55733,
+        53168,
+        56219,
+        53492,
+        56383,
+        53869,
+        54494,
+        57171,
+        55136,
+        54903
+      ],
+      "report": {
+        "gallery_diagnostics": 1,
+        "elapsed_us": 4721649,
+        "content_paints": 31,
+        "first_content_paint_us": 252526,
+        "paint_interval_us": {
+          "count": 30,
+          "p50": 79840,
+          "p95": 607312,
+          "p99": 1309993,
+          "max": 1309993
+        },
+        "main_thread_wakeups": null,
+        "main_thread_voluntary_switches": 441,
+        "main_thread_involuntary_switches": 410,
+        "main_thread_cpu_ns": 492999357,
+        "main_thread_runnable_wait_ns": 95188445
+      }
+    },
+    {
+      "enabled": false,
+      "idle": {
+        "cpu_ticks": 1,
+        "main_voluntary_switches": 63,
+        "main_involuntary_switches": 0,
+        "main_cpu_ns": 5582487,
+        "main_runnable_wait_ns": 5114979
+      },
+      "active": {
+        "cpu_ticks": 142,
+        "main_voluntary_switches": 274,
+        "main_involuntary_switches": 329,
+        "main_cpu_ns": 219704738,
+        "main_runnable_wait_ns": 193527406
+      },
+      "theme_visible_us": [
+        82773,
+        112586,
+        80970,
+        73908,
+        117766,
+        115020,
+        134612,
+        96446,
+        122694,
+        81839,
+        80369,
+        109945,
+        135827,
+        78297,
+        112427,
+        85795,
+        71888,
+        125451,
+        114794,
+        105715,
+        47982,
+        55660,
+        51495,
+        54172
+      ],
+      "report": null
+    }
+  ]
+}

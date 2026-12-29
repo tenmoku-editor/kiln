@@ -201,7 +201,15 @@ pub struct LayoutStore {
 pub struct Claim {
     id: u64,
     path: PathBuf,
-    _lock: File,
+    lock: File,
+}
+
+impl Drop for Claim {
+    fn drop(&mut self) {
+        // A concurrent fork can keep this open file description alive until
+        // exec. Release the window id when the owner closes its claim.
+        let _ = self.lock.unlock();
+    }
 }
 
 impl Claim {
@@ -282,11 +290,7 @@ impl LayoutStore {
         )
         .open(&path)?;
         match lock.try_lock() {
-            Ok(()) => Ok(Some(Claim {
-                id,
-                path,
-                _lock: lock,
-            })),
+            Ok(()) => Ok(Some(Claim { id, path, lock })),
             Err(fs::TryLockError::WouldBlock) => Ok(None),
             Err(fs::TryLockError::Error(error)) => Err(error),
         }

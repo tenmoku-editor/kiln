@@ -7,12 +7,18 @@ The [recorder](../crates/kiln/examples/gallery/diagnostics.rs) runs only in the 
 | Field | Meaning |
 | --- | --- |
 | `content_paints` | Paint callbacks for the Gallery content since installation. This excludes compositor re-presentation of unchanged content. |
+| `first_content_paint_us` | Microseconds from installing the recorder to the first Gallery content paint callback. Null before the first callback. |
 | `paint_interval_us` | Microseconds between successive content paints, including deliberate idle gaps. Count, nearest-rank p50, p95, p99 and maximum. Null until the second paint. These intervals cannot measure GPU completion or screen latency. |
 | `elapsed_us` | Time from installing diagnostics to the quit callback, including window creation. |
-| `main_thread_wakeups` | Change in the Linux scheduler's `se.statistics.nr_wakeups` value for the calling thread where available. |
-| `main_thread_voluntary_switches` | Change in `nr_voluntary_switches` for the same thread. Voluntary switches and wakeups count different events. |
+| `main_thread_wakeups` | Change in the Linux scheduler wakeup counter for the calling thread where available. Reads `nr_wakeups` or `se.statistics.nr_wakeups`. |
+| `main_thread_voluntary_switches` | Change in `nr_voluntary_switches` for the same thread. |
+| `main_thread_involuntary_switches` | Change in `nr_involuntary_switches` for the same thread. |
+| `main_thread_cpu_ns` | Scheduled CPU time on the Gallery thread. |
+| `main_thread_runnable_wait_ns` | Time the Gallery thread was runnable and waiting for CPU. |
 
-The scheduler fields use two reads of `/proc/thread-self/sched`. A missing, malformed or decreasing counter returns null. Linux scheduler statistics were disabled on this host, so the wakeup count remains unverified. No kernel settings were changed. The parser tests distinguish a recorded zero from an unavailable signal. There is no process-wide wakeup count.
+The recorder snapshots `/proc/thread-self/sched` and `/proc/thread-self/schedstat` at install and quit. Missing, malformed and decreasing counters return null. The parser treats the kernel's all-zero schedstat record as unavailable and preserves a measured zero wait when accounting is active. CPU time and runnable wait help distinguish work on the Gallery thread from CPU contention. A thread blocked waiting for rendering or I/O is outside runnable wait. Context switches, timeslices and wakeups count separate scheduler events. [Linux scheduler statistics](https://www.kernel.org/doc/html/latest/scheduler/sched-stats.html) · [Linux schedstat export](https://github.com/torvalds/linux/blob/v7.0/fs/proc/base.c#L478-L493)
+
+On the test host, `sched_schedstats` and `task_delayacct` were both 0, and tracefs was unreadable to the ordinary user. The compact schedstat file populated CPU and runnable wait, while wakeups remained null. Taskstats exposes CPU and delay accounting and context-switch counts. Direct wakeup validation still requires a host that exports the counter. No kernel settings were changed. [Linux taskstats fields](https://docs.kernel.org/accounting/taskstats-struct.html)
 
 ## Paired overhead check
 
@@ -24,19 +30,39 @@ bin=${CARGO_TARGET_DIR:-target}/debug/examples/gallery
 export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json
 taskset -c 8-9,20-21 xvfb-run -a -s '-screen 0 1200x820x24 -dpi 96' \
     python3 scripts/gallery_diagnostics.py "$bin" > /tmp/gallery-diagnostics.json
+taskset -c 8 xvfb-run -a -s '-screen 0 1200x820x24 -dpi 96' \
+    python3 scripts/gallery_diagnostics.py "$bin" > /tmp/gallery-diagnostics-one-cpu.json
 cargo test --locked --offline -p kiln --test gallery
 ```
 
 The [external driver](../scripts/gallery_diagnostics.py) launches the same debug binary eight times in fresh configurations. Each of four pairs reverses the previous order. All runs use a 1000 × 660 X11 window, open Recipes and leave the search field before a one-second idle sample. Each active run sends 24 theme shortcuts. It waits for a header pixel to change after each shortcut before pausing another 25 ms. A missed toggle, unexpected report or fewer recorded paints than toggles fails the run. The disabled launches emitted no report.
 
-| External measurement | Off | On |
-| --- | ---: | ---: |
-| Confirmed changes | 96 | 96 |
-| Shortcut to X11 change p50 | 25.17 ms | 24.52 ms |
-| p95 | 36.84 ms | 35.31 ms |
-| p99 | 40.85 ms | 36.25 ms |
-| Active process CPU ticks | 149.5 | 147.5 |
-| Idle process CPU ticks | 0 | 0 |
-| Idle main-thread voluntary switches | 62.5 | 63 |
+The two-core profile allows cores 8–9 and their SMT siblings. The one-CPU profile shares logical CPU 8 between Gallery, its software renderer, Xvfb and the driver.
 
-[Raw samples, binary digest and reports](evidence/k2/diagnostics.json). Timing percentiles pool changes by condition using nearest rank. CPU and switch values are medians across launches. The clock has 100 ticks per second. External timings include xdotool launch, event delivery, painting and 2 ms polling. Every enabled run reported 31 paints and 30 intervals, including window setup and idle. The four paired trials show no consistent slowdown at this resolution. Faster observed medians do not establish a speedup. This is a Linux debug-build check. Performance on an accelerated desktop, macOS, hardware wakeups and physical presentation remain unverified.
+| External measurement | Two cores off | Two cores on | One CPU off | One CPU on |
+| --- | ---: | ---: | ---: | ---: |
+| Confirmed changes | 96 | 96 | 96 | 96 |
+| Shortcut to X11 change p50 | 24.94 ms | 24.68 ms | 53.28 ms | 54.53 ms |
+| p95 | 36.06 ms | 35.63 ms | 58.65 ms | 58.07 ms |
+| p99 | 37.38 ms | 37.21 ms | 59.86 ms | 93.62 ms |
+| Active main-thread CPU time | 131.72 ms | 130.06 ms | 145.03 ms | 166.30 ms |
+| Active main-thread runnable wait | 0.033 ms | 0.014 ms | 52.26 ms | 62.01 ms |
+| Idle main-thread voluntary switches | 62 | 63 | 62.5 | 62.5 |
+
+Timing percentiles pool changes by condition using nearest rank. Scheduler values are medians across launches. External timings include xdotool launch, event delivery, painting and 2 ms polling. Every enabled run recorded 31 paints and 30 intervals. First paint took 228.8–238.2 ms on two cores and 229.0–398.8 ms on one CPU. The in-app scheduler totals include startup and shutdown. Independent external snapshots bracket the idle and active phases. The active Gallery thread had substantially longer runnable waits with one CPU available.
+
+Two-core response percentiles were similar in both conditions. One-CPU p50 and p95 were close in the first set, with one 93.6 ms sample raising the enabled p99. A repeat during a workspace build pinned to a different core still delivered all changes. Its p95 was 117.77 ms off and 101.72 ms on. Both sides showed longer tails, with p99 of 135.83 ms off and 164.14 ms on. Median active main-thread runnable wait rose to 128.80 ms off and 127.95 ms on. This variation leaves the effect on tail latency under contention inconclusive. These debug runs measure the overhead and contention on this software-rendered desktop. Accelerated desktop performance, macOS and physical presentation remain unverified.
+
+[Two-core trace](evidence/k2/scheduler-two-core.json) · [One-CPU trace](evidence/k2/scheduler-one-cpu.json) · [One-CPU repeat](evidence/k2/scheduler-one-cpu-repeat.json) · [Original on/off trace](evidence/k2/diagnostics.json)
+
+## Window restoration during parallel work
+
+During workspace verification, a Linux restore test found zero available windows just after releasing two claims. The original run had no process trace. A [regression test](../crates/kiln-core/src/layout_session_tests.rs) retained a duplicate of a claim file, which shares the open file description just as a forked child can before exec. With the old implementation this prevented restoration after the owner dropped its claim.
+
+The [claim guard](../crates/kiln-core/src/layout.rs) now explicitly unlocks when it drops. Retrying restore would delay startup and still depend on when the last duplicate closes. An active claim still excludes other windows. Closing an old duplicate leaves a later claim intact. Layout files, public APIs and session ordering are unchanged.
+
+All 125 core tests passed on Linux. The 14 layout tests also passed 20 consecutive eight-thread runs. Use an external temporary directory outside Cargo workspaces for the full suite so checkout discovery sees a standalone directory.
+
+```bash
+cargo test --locked -p kiln-core --lib layout:: -- --test-threads=8
+```
