@@ -662,3 +662,109 @@ fn increase_contrast_follows_the_platforms_appearance(cx: &mut TestAppContext) {
     cx.update(|cx| GlobalTheme::set_contrast(cx, Contrast::Normal));
     assert_eq!(cx.read(|cx| cx.theme().clone()), Theme::dark());
 }
+
+#[gpui::test]
+fn density_is_independent_of_old_and_partial_theme_files(cx: &mut TestAppContext) {
+    use crate::{ControlDensity, control_density, set_control_density};
+
+    let old = theme(
+        r##"
+        [ui]
+        accent = "#315b9d"
+    "##,
+    );
+    cx.update(|cx| {
+        set_theme(cx, old);
+        assert_eq!(control_density(cx), ControlDensity::Comfortable);
+        assert_eq!(cx.theme().colors.accent.base, hsla(Color::rgb(0x315b9d)));
+        let before = cx.theme().clone();
+        set_control_density(cx, ControlDensity::Compact);
+        assert_eq!(cx.theme(), &before);
+    });
+
+    let (file, diagnostics) = ThemeFile::parse(
+        Path::new("incomplete.toml"),
+        r##"
+        appearance = "light"
+        [accent]
+        base = "#985170"
+        [surface]
+        panel = "bad"
+    "##,
+        &[],
+    );
+    assert_eq!(diagnostics.len(), 1);
+    cx.update(|cx| {
+        set_theme(cx, Theme::new(ThemeData::from_file(&file.unwrap())));
+        assert_eq!(control_density(cx), ControlDensity::Compact);
+        assert_eq!(
+            cx.theme().colors.surface.panel,
+            Theme::light().colors.surface.panel
+        );
+        assert_eq!(cx.theme().colors.accent.base, hsla(Color::rgb(0x985170)));
+        GlobalTheme::set_contrast(cx, Contrast::High);
+        let accessible = cx.theme().clone();
+        set_control_density(cx, ControlDensity::Comfortable);
+        assert_eq!(cx.theme(), &accessible);
+    });
+}
+
+#[gpui::test]
+fn live_density_preserves_button_content_and_local_overrides(cx: &mut TestAppContext) {
+    use crate::{ButtonSize, ControlDensity, Icon, set_control_density};
+    use gpui::{InteractiveElement as _, Styled as _, px};
+
+    struct Buttons(Rc<Cell<u32>>);
+    impl Render for Buttons {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            self.0.set(self.0.get() + 1);
+            let button = |id: &'static str| {
+                Button::new(id, Text::verbatim("Apply")).debug_selector(move || id.into())
+            };
+            div()
+                .flex()
+                .items_center()
+                .child(button("default"))
+                .child(button("local").density(ControlDensity::Comfortable))
+                .child(button("fixed").size(ButtonSize::Medium))
+                .child(button("styled").h(px(39.)))
+                .child(
+                    Button::icon_only("add", Icon::SquarePlus)
+                        .name("Add")
+                        .debug_selector(|| "add".into()),
+                )
+        }
+    }
+
+    let renders = Rc::new(Cell::new(0));
+    let (_, cx) = cx.add_window_view(|_, _| Buttons(renders.clone()));
+    cx.run_until_parked();
+    let initial = cx.debug_bounds("default").unwrap().size;
+    assert_eq!(initial.height, px(26.));
+    let label = cx.debug_bounds("default-label").unwrap().size;
+    let icon = cx.debug_bounds("add-chevron").unwrap().size;
+    assert_eq!(icon.width, px(14.));
+
+    cx.update(|_, cx| set_control_density(cx, ControlDensity::Compact));
+    cx.run_until_parked();
+    let compact = cx.debug_bounds("default").unwrap().size;
+    assert_eq!(compact.height, px(22.));
+    assert!(compact.width < initial.width);
+    assert_eq!(cx.debug_bounds("local").unwrap().size, initial);
+    assert_eq!(cx.debug_bounds("fixed").unwrap().size.height, px(26.));
+    assert_eq!(cx.debug_bounds("styled").unwrap().size.height, px(39.));
+    assert_eq!(cx.debug_bounds("default-label").unwrap().size, label);
+    assert_eq!(cx.debug_bounds("add-chevron").unwrap().size, icon);
+    let square = cx.debug_bounds("add").unwrap().size;
+    assert_eq!(square.width, px(22.));
+    assert_eq!(square.width, square.height);
+
+    let before = renders.get();
+    cx.update(|_, cx| set_control_density(cx, ControlDensity::Compact));
+    cx.run_until_parked();
+    assert_eq!(renders.get(), before);
+
+    cx.update(|_, cx| set_control_density(cx, ControlDensity::Comfortable));
+    cx.run_until_parked();
+    assert_eq!(cx.debug_bounds("default").unwrap().size, initial);
+}

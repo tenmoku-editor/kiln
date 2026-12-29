@@ -25,7 +25,8 @@ use kiln_l10n::Text;
 use kiln_platform::action_dispatch::dispatch_action;
 
 use crate::{
-    ActiveTheme as _, FOCUS_RING, Icon, Spinner, States, Tokens, height, node_with, radius,
+    ActiveTheme as _, ControlDensity, FOCUS_RING, Icon, Spinner, States, Tokens, UI_BODY, UI_LABEL,
+    UI_SMALL, control_density, glyph, height, node_with, radius,
 };
 
 type ChangeHandler<T> = Rc<dyn Fn(&T, &mut Window, &mut App)>;
@@ -318,9 +319,9 @@ impl ButtonSize {
 
     pub(crate) fn text(self) -> Pixels {
         match self {
-            ButtonSize::Small => px(11.),
-            ButtonSize::Medium => px(12.),
-            ButtonSize::Large => px(13.),
+            ButtonSize::Small => UI_SMALL.size,
+            ButtonSize::Medium => UI_LABEL.size,
+            ButtonSize::Large => UI_BODY.size,
         }
     }
 }
@@ -367,7 +368,8 @@ pub struct Button {
     after_icon: Option<AnyElement>,
     after_label: Option<AnyElement>,
     variant: ButtonVariant,
-    size: ButtonSize,
+    size: Option<ButtonSize>,
+    density: Option<ControlDensity>,
     disabled: bool,
     focus: Option<FocusHandle>,
     on_click: Option<ClickHandler>,
@@ -417,7 +419,8 @@ impl Button {
             after_icon: None,
             after_label: None,
             variant: ButtonVariant::default(),
-            size: ButtonSize::default(),
+            size: None,
+            density: None,
             disabled: false,
             focus: None,
             on_click: None,
@@ -494,8 +497,16 @@ impl Button {
         self.variant(ButtonVariant::Danger)
     }
 
+    /// Override the app's control density for just this button.
+    pub fn density(mut self, density: ControlDensity) -> Self {
+        self.density = Some(density);
+        self
+    }
+
+    /// Fix the height and text size even if the host changes density.
+    /// Horizontal padding still follows the resolved density.
     pub fn size(mut self, size: ButtonSize) -> Self {
-        self.size = size;
+        self.size = Some(size);
         self
     }
 
@@ -622,7 +633,11 @@ impl Button {
         assert_named(name.as_ref(), "Button::icon_only");
         let c = cx.theme().colors;
         let look = self.variant.look(self.disabled, &c);
-        let (size, disabled, inert) = (self.size, self.disabled, self.inert);
+        let density = self.density.unwrap_or_else(|| control_density(cx));
+        let height = self
+            .size
+            .map_or_else(|| density.height(), ButtonSize::height);
+        let (size, disabled, inert) = (self.size.unwrap_or_default(), self.disabled, self.inert);
         let icon_only = self.label.is_none();
         let tooltip = name
             .clone()
@@ -639,9 +654,9 @@ impl Button {
                 .items_center()
                 .justify_center()
                 .gap_1()
-                .h(size.height())
-                .when(icon_only, |base| base.w(size.height()))
-                .when(!icon_only, |base| base.px_3())
+                .h(height)
+                .when(icon_only, |base| base.w(height))
+                .when(!icon_only, |base| base.px(density.padding_x()))
                 .rounded(look.radius)
                 .border_1()
                 .border_color(look.border)
@@ -662,12 +677,12 @@ impl Button {
             let selector = move || part_selector(&part_id, "chevron");
             let color = self.icon_color.unwrap_or(look.text);
             match icon {
-                Icon::LoaderCircle => Spinner::new(px(14.), color)
+                Icon::LoaderCircle => Spinner::new(glyph::BUTTON, color)
                     .debug_selector(selector)
                     .into_any_element(),
                 _ => svg()
                     .path(icon.path())
-                    .size(px(14.))
+                    .size(glyph::BUTTON)
                     .flex_none()
                     .text_color(color)
                     .debug_selector(selector)

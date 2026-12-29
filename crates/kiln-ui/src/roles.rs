@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! The design's type, size, spacing and radius roles as named constants
-//! (`docs/design/design-system.md#type-spacing-and-sizes`). Nothing adopts
-//! them yet; widgets switch over one card at a time.
+//! Type, size, spacing and radius roles and the active control density.
+//! See `docs/k1.md` for adoption and compatibility.
 
-use gpui::{App, BoxShadow, Global, Hsla, Pixels, SharedString, Styled, point, px};
+use gpui::{App, BoxShadow, Global, Hsla, Pixels, Rems, SharedString, Styled, point, px, rems};
 
 use crate::Tokens;
 
@@ -95,6 +94,53 @@ impl Global for FontFamilies {}
 /// GPUI's name for the platform's UI font, the family widgets inherit today.
 const SYSTEM_UI_FONT: &str = ".SystemUIFont";
 
+/// The space around control content. Density leaves text, icons and the
+/// window's scale alone. Controls opt in individually, starting with [`crate::Button`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ControlDensity {
+    /// Existing Kiln geometry.
+    #[default]
+    Comfortable,
+    /// Less space around the same content.
+    Compact,
+}
+
+impl ControlDensity {
+    /// Height of an unsized control. An explicit control size takes priority.
+    pub fn height(self) -> Pixels {
+        match self {
+            Self::Comfortable => height::CONTROL,
+            Self::Compact => height::CONTROL_SMALL,
+        }
+    }
+
+    /// Padding on each side of a label, in the window's rem units.
+    pub fn padding_x(self) -> Rems {
+        match self {
+            Self::Comfortable => rems(0.75),
+            Self::Compact => rems(0.5),
+        }
+    }
+}
+
+struct ActiveDensity(ControlDensity);
+impl Global for ActiveDensity {}
+
+/// The app's current choice, comfortable until the host sets one.
+pub fn control_density(cx: &App) -> ControlDensity {
+    cx.try_global::<ActiveDensity>()
+        .map_or(ControlDensity::default(), |d| d.0)
+}
+
+/// Apply the host's resolved user preference to open and future windows.
+/// A repeated value leaves idle windows alone. Theme changes preserve density.
+pub fn set_control_density(cx: &mut App, density: ControlDensity) {
+    if control_density(cx) != density {
+        cx.set_global(ActiveDensity(density));
+        cx.refresh_windows();
+    }
+}
+
 /// Spacing scale: the design's eight steps.
 pub mod space {
     use gpui::{Pixels, px};
@@ -173,6 +219,8 @@ pub mod width {
 /// as they are in Call Stack and Breakpoints rows.
 pub mod glyph {
     use gpui::{Pixels, px};
+    /// An icon or spinner in a labelled or square button.
+    pub const BUTTON: Pixels = px(14.);
     /// An icon in a debugger control, 16.
     pub const ICON: Pixels = px(16.);
     /// A breakpoint's dot or ring, 12 across.
