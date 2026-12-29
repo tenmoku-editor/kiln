@@ -4,7 +4,7 @@ This plan serves the [product vision](vision.md) under the [architecture and ext
 
 ## K0 · Establish the baseline
 
-**Started.** The [Linux evidence record](k0.md) links the capability matrix, paired smoke traces and a first converter exercise. Sustained profiling and the shell initialization decision remain open.
+**Linux baseline complete.** The [inventory and automated converter exercise](k0.md), [paired release traces](k0-release.md) and [shell decision](k0-shell.md) establish the K1 comparison. Keep existing crate boundaries. Human onboarding time and physical presentation remain unmeasured.
 
 | Ticket | Requires | Deliverable and exit |
 | --- | --- | --- |

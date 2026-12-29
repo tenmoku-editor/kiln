@@ -16,6 +16,9 @@ from pathlib import Path
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
+    parser.add_argument("--workload", choices=("window", "list", "canvas"),
+                        help="run just one paired workload on this display")
+    parser.add_argument("--first-repeat", type=int, default=1, help="one-based trial to start with when resuming")
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--idle", type=int, default=30, help="settled idle seconds per run")
     parser.add_argument("--samples", type=int, default=120, help="recorded paints per run")
@@ -23,8 +26,8 @@ def main():
     parser.add_argument("--revision", required=True, help="Kiln source revision")
     parser.add_argument("--display-label", required=True, help="backend, display mode and scale")
     args = parser.parse_args()
-    if args.repeats < 1:
-        parser.error("--repeats must be positive")
+    if args.repeats < 1 or args.first_repeat < 1:
+        parser.error("--repeats and first-repeat must be positive")
     if not 1 <= args.idle <= 120 or not 2 <= args.samples <= 600:
         parser.error("expected 1–120 idle seconds and 2–600 samples")
 
@@ -35,14 +38,16 @@ def main():
         "display": args.display_label,
         "platform": platform.platform(),
         "cpus": os.cpu_count(),
+        "affinity": sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None,
         "ticks_per_second": ticks,
         "idle_seconds": args.idle,
         "samples_per_run": args.samples,
     }), flush=True)
 
-    for repeat in range(args.repeats):
+    workloads = [args.workload] if args.workload else ("window", "list", "canvas")
+    for repeat in range(args.first_repeat - 1, args.first_repeat - 1 + args.repeats):
         launches = ("gpui", "kiln") if repeat % 2 == 0 else ("kiln", "gpui")
-        for workload in ("window", "list", "canvas"):
+        for workload in workloads:
             for launch in launches:
                 with tempfile.TemporaryDirectory(prefix="kiln-baseline-") as storage:
                     config = Path(storage) / "config"
@@ -52,11 +57,12 @@ def main():
                     measured = subprocess.run(
                         [str(args.executable.resolve()), launch, workload,
                          str(args.idle), str(args.samples)],
-                        check=True, capture_output=True, text=True, env=env,
+                        check=False, capture_output=True, text=True, env=env,
                         timeout=args.idle + 90,
                     )
                     if measured.stderr:
                         sys.stderr.write(measured.stderr)
+                    measured.check_returncode()
                     data = json.loads(measured.stdout)
                     if len(data["samples"]) != args.samples or data["first_paint_us"] is None:
                         raise RuntimeError(f"{launch} {workload}: incomplete paint trace")
