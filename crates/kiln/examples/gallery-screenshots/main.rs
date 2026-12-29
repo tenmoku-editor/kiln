@@ -119,6 +119,12 @@ fn capture(
             window.focus(&field.focus_handle(cx), cx);
         })?;
     }
+    if let Ok(view) = page_view.clone().downcast::<pages::PromptsPage>() {
+        settle.observe(&view, cx);
+        cx.update_window(window.into(), |_, window, cx| {
+            view.update(cx, |page, cx| page.open_menu(window, cx));
+        })?;
+    }
     if let Ok(view) = page_view.downcast::<ListsPage>() {
         settle.observe(&view, cx);
     }

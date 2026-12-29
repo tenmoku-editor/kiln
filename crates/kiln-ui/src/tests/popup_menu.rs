@@ -235,3 +235,30 @@ fn closing_returns_focus_to_the_opener(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert!(cx.update(|window, _| opener.is_focused(window)));
 }
+
+#[gpui::test]
+fn open_menu_follows_density_without_losing_highlight_or_focus(cx: &mut TestAppContext) {
+    use crate::{ControlDensity, set_control_density};
+    let (host, cx) = window(cx);
+    let height = |cx: &mut VisualTestContext| cx.debug_bounds("menu-item:Cut").unwrap().size.height;
+    assert_eq!(height(cx), px(24.));
+    cx.simulate_keystrokes("down down");
+    cx.update(|_, cx| set_control_density(cx, ControlDensity::Compact));
+    cx.run_until_parked();
+    assert_eq!(height(cx), px(22.));
+    cx.update(|_, cx| {
+        host.update(cx, |host, cx| {
+            host.menu = host
+                .menu
+                .take()
+                .map(|m| m.density(ControlDensity::Comfortable));
+            cx.notify();
+        })
+    });
+    cx.run_until_parked();
+    assert_eq!(height(cx), px(24.));
+    cx.simulate_keystrokes("down enter");
+    cx.run_until_parked();
+    assert_eq!(chosen(&host, cx), [4]);
+    assert!(cx.update(|window, cx| host.read(cx).opener.is_focused(window)));
+}

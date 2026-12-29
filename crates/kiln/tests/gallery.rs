@@ -253,3 +253,55 @@ fn gallery_density_and_validation_preserve_the_field(cx: &mut TestAppContext) {
         });
     }
 }
+
+#[gpui::test]
+fn gallery_popup_preserves_selection_and_restores_keyboard_focus(cx: &mut TestAppContext) {
+    use kiln::ui::{ControlDensity, set_control_density};
+    let (gallery, cx) = gallery(cx);
+    cx.update(|window, cx| {
+        window.activate_window();
+        gallery.update(cx, |gallery, cx| gallery.show(Page::Prompts, window, cx));
+    });
+    let page = cx
+        .read(|cx| gallery.read(cx).page_view(Page::Prompts))
+        .downcast::<pages::PromptsPage>()
+        .unwrap();
+    draw(cx);
+    let opener = cx.debug_bounds("frequency").unwrap().center();
+    cx.simulate_click(opener, Modifiers::none());
+    draw(cx);
+    assert!(cx.debug_bounds("repeat-popup").is_some());
+    cx.update(|_, cx| set_control_density(cx, ControlDensity::Compact));
+    draw(cx);
+    let enter = |cx: &mut VisualTestContext| {
+        cx.simulate_keystrokes("enter");
+        cx.simulate_event(gpui::KeyUpEvent {
+            keystroke: gpui::Keystroke::parse("enter").unwrap(),
+        });
+    };
+    cx.simulate_keystrokes("end");
+    enter(cx);
+    draw(cx);
+    assert_eq!(
+        page.read_with(cx, |page, _| page.frequency()),
+        "Every Monday"
+    );
+    assert!(cx.debug_bounds("repeat-popup").is_none());
+    enter(cx);
+    draw(cx);
+    assert!(cx.debug_bounds("repeat-popup").is_some());
+    cx.simulate_keystrokes("home escape");
+    draw(cx);
+    assert_eq!(
+        page.read_with(cx, |page, _| page.frequency()),
+        "Every Monday"
+    );
+    assert!(cx.debug_bounds("repeat-popup").is_none());
+    let opener = cx.debug_bounds("frequency").unwrap().center();
+    cx.simulate_click(opener, Modifiers::none());
+    draw(cx);
+    assert!(cx.debug_bounds("repeat-popup").is_some());
+    cx.simulate_click(opener, Modifiers::none());
+    draw(cx);
+    assert!(cx.debug_bounds("repeat-popup").is_none());
+}

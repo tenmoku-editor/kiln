@@ -4,12 +4,15 @@
 //! in-window prompt elsewhere (`kiln::shell::init` installs it).
 
 use gpui::{
-    ClickEvent, Context, IntoElement, ParentElement as _, PromptLevel, Render, Styled as _, Window,
-    div,
+    AppContext as _, ClickEvent, Context, Entity, FocusHandle, InteractiveElement as _,
+    IntoElement, ParentElement as _, PromptLevel, Render, Styled as _, Window, deferred, div,
+    prelude::FluentBuilder as _, px, svg,
 };
 use kiln::{
     prelude::*,
-    ui::{Button, h_flex},
+    ui::{
+        Button, Icon, MenuEntry, MenuInput, PopupMenu, Tooltip, control_density, h_flex, ui_theme,
+    },
 };
 use kiln_l10n::Text;
 
@@ -17,14 +20,66 @@ use super::{page_frame, page_root, section};
 
 const ANSWERS: [&str; 3] = ["Save", "Don't Save", "Cancel"];
 
-#[derive(Default)]
+const REPEAT: [&str; 4] = [
+    "Every day",
+    "Every weekday",
+    "Every Monday",
+    "Custom schedule…",
+];
 pub(crate) struct PromptsPage {
     answer: Option<String>,
+    opener: FocusHandle,
+    menu: Option<PopupMenu>,
+    repeat: usize,
+    hint: Entity<Tooltip>,
 }
 
 impl PromptsPage {
-    pub(crate) fn new() -> Self {
-        Self::default()
+    pub(crate) fn new(cx: &mut Context<Self>) -> Self {
+        Self {
+            answer: None,
+            opener: cx.focus_handle().tab_stop(true),
+            menu: None,
+            repeat: 1,
+            hint: cx.new(|cx| Tooltip::new("Close menu", Some("Esc"), &ui_theme(cx))),
+        }
+    }
+
+    pub(crate) fn frequency(&self) -> &'static str {
+        REPEAT[self.repeat]
+    }
+
+    pub(crate) fn open_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let mut entries: Vec<_> = REPEAT
+            .into_iter()
+            .map(|title| MenuEntry::Item {
+                title: title.into(),
+                shortcut: None,
+            })
+            .collect();
+        entries.insert(3, MenuEntry::Separator);
+        let mut menu = PopupMenu::new(entries)
+            .disabled([4])
+            .item_nodes()
+            .take_focus(&self.opener, "repeat_menu", window, cx, |page, _, cx| {
+                page.menu = None;
+                cx.notify();
+            });
+        menu.set_highlighted(Some(self.repeat));
+        self.menu = Some(menu);
+        cx.notify();
+    }
+
+    fn on_menu(&mut self, input: MenuInput, window: &mut Window, cx: &mut Context<Self>) {
+        if let MenuInput::Chosen(ix) = input {
+            self.repeat = ix;
+        }
+        if input != MenuInput::Handled
+            && let Some(menu) = self.menu.take()
+        {
+            menu.close(window, cx);
+        }
+        cx.notify();
     }
 
     /// Asks a question at `level`, and shows the answer once it comes.
@@ -68,6 +123,36 @@ impl Render for PromptsPage {
                         page.ask(level, window, cx)
                     }))
             }));
+        let popup = self.menu.as_ref().map(|menu| {
+            let panel = menu.render("repeat-popup", cx, |page| page.menu.as_mut(), Self::on_menu);
+            deferred(
+                div()
+                    .absolute()
+                    .left_0()
+                    .top(control_density(cx).height() + px(4.))
+                    .child(panel),
+            )
+        });
+        let repeat = div()
+            .relative()
+            .child(
+                Button::new("frequency", Text::verbatim(self.frequency()))
+                    .justify_between()
+                    .after_label(
+                        svg()
+                            .path(Icon::ChevronDown.path())
+                            .size(px(14.))
+                            .text_color(c.text.primary),
+                    )
+                    .focus_handle(&self.opener)
+                    .debug_selector(|| "frequency".into())
+                    .when(self.menu.is_none(), |button| {
+                        button.on_click(cx.listener(|page, _: &ClickEvent, window, cx| {
+                            page.open_menu(window, cx)
+                        }))
+                    }),
+            )
+            .children(popup);
         let answer = self
             .answer
             .clone()
@@ -75,11 +160,22 @@ impl Render for PromptsPage {
         page_root("prompts-page", cx).child(
             page_frame(
                 "Prompts",
-                "window.prompt is GPUI's own; the Show Prompt command asks the Info one.",
+                "Try a dialog or choose a reminder interval from the popup.",
                 cx,
             )
             .child(section("WINDOW.PROMPT", buttons, cx))
-            .child(div().text_color(c.text.muted).child(answer)),
+            .child(div().text_color(c.text.muted).child(answer))
+            .child(
+                h_flex()
+                    .items_start()
+                    .gap_6()
+                    .child(
+                        div()
+                            .w(px(220.))
+                            .child(section("REMINDER FREQUENCY", repeat, cx)),
+                    )
+                    .child(section("TOOLTIP PREVIEW", self.hint.clone(), cx)),
+            ),
         )
     }
 }

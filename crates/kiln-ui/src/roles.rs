@@ -95,7 +95,7 @@ impl Global for FontFamilies {}
 const SYSTEM_UI_FONT: &str = ".SystemUIFont";
 
 /// The space around control content. Density leaves text, icons and the
-/// window's scale alone. Buttons, segments and single-line fields opt in.
+/// window's scale alone. Buttons, segments, fields, menus and tooltips opt in.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ControlDensity {
     /// Existing Kiln geometry.
@@ -111,6 +111,22 @@ impl ControlDensity {
         match self {
             Self::Comfortable => height::CONTROL,
             Self::Compact => height::CONTROL_SMALL,
+        }
+    }
+
+    /// Base height for a popup item. Keep the legacy 24 px comfortable row.
+    pub fn menu_row_height(self) -> Pixels {
+        match self {
+            Self::Comfortable => height::ROW,
+            Self::Compact => height::CONTROL_SMALL,
+        }
+    }
+
+    /// Vertical inset for each side of a tooltip. The font stays the same.
+    pub fn tooltip_padding_y(self) -> Rems {
+        match self {
+            Self::Comfortable => rems(0.25),
+            Self::Compact => rems(0.125),
         }
     }
 

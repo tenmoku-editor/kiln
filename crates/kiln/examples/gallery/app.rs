@@ -44,7 +44,7 @@ pub(crate) struct Gallery {
 
 impl Gallery {
     pub(crate) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let prompts = cx.new(|_| PromptsPage::new());
+        let prompts = cx.new(PromptsPage::new);
         let pages: Vec<AnyView> = Page::ALL
             .iter()
             .map(|page| match page {

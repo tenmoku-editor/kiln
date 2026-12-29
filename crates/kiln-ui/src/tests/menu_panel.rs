@@ -111,3 +111,35 @@ fn item_nodes_are_menu_items_with_their_disabled_state(cx: &mut TestAppContext) 
     // No separator has a node.
     assert_eq!(nodes.len(), 3);
 }
+
+#[gpui::test]
+fn long_label_preserves_the_accessible_name_and_large_text_can_expand(cx: &mut TestAppContext) {
+    use gpui::{Styled as _, px};
+    const NAME: &str =
+        "Change the frequency of reminders for all shared calendars and subscriptions";
+    struct LongMenu(Rc<RefCell<Vec<accesskit::Node>>>);
+    impl Render for LongMenu {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            self.0.borrow_mut().clear();
+            div().w(px(240.)).text_size(px(24.)).child(
+                MenuPanel::new(
+                    vec![MenuEntry::Item {
+                        title: NAME.into(),
+                        shortcut: Some("F1".into()),
+                    }],
+                    &UiTheme::default_dark(),
+                )
+                .density(crate::ControlDensity::Compact)
+                .item_nodes()
+                .record_a11y(self.0.clone()),
+            )
+        }
+    }
+    let nodes: Rc<RefCell<Vec<accesskit::Node>>> = Rc::default();
+    let (_, cx) = cx.add_window_view(|_, _| LongMenu(nodes.clone()));
+    cx.run_until_parked();
+    let row = cx.debug_bounds("menu-item:Change the frequency of reminders for all shared calendars and subscriptions").unwrap();
+    assert!(row.size.width <= px(240.));
+    assert_eq!(row.size.height, px(30.));
+    assert_eq!(nodes.borrow()[0].label(), Some(NAME));
+}

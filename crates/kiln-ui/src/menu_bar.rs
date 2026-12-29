@@ -147,6 +147,7 @@ pub struct MenuPanel {
     disabled: Vec<usize>,
     /// Whether each item is a `MenuItem` node.
     item_nodes: bool,
+    density: Option<crate::ControlDensity>,
     /// Where the items' accessibility nodes go as they render, for tests.
     #[cfg(test)]
     a11y_sink: Option<Rc<std::cell::RefCell<Vec<gpui::accesskit::Node>>>>,
@@ -163,9 +164,16 @@ impl MenuPanel {
             on_hover: None,
             disabled: Vec::new(),
             item_nodes: false,
+            density: None,
             #[cfg(test)]
             a11y_sink: None,
         }
+    }
+
+    /// Fix this menu's spacing independently of the app preference.
+    pub fn density(mut self, density: crate::ControlDensity) -> Self {
+        self.density = Some(density);
+        self
     }
 
     /// Disables the items at `entries` (indices in the entries): drawn in
@@ -215,6 +223,8 @@ impl MenuPanel {
 impl RenderOnce for MenuPanel {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let colors = cx.theme().colors;
+        let density = self.density.unwrap_or_else(|| crate::control_density(cx));
+        let available = window.viewport_size().width;
         let border = colors.border.default;
         let mut rows = Vec::with_capacity(self.entries.len());
         for (ix, entry) in self.entries.into_iter().enumerate() {
@@ -237,16 +247,20 @@ impl RenderOnce for MenuPanel {
                 .items_center()
                 .justify_between()
                 .gap_6()
-                .h(px(24.))
-                .px_3()
+                .line_height(gpui::relative(1.25))
+                .min_h(density.menu_row_height())
+                .px(density.padding_x())
                 .rounded_sm()
                 .when(disabled, |row| row.text_color(colors.text.muted))
                 .when(!disabled && self.highlighted == Some(ix), |row| {
                     row.bg(colors.list.row_selected)
                         .text_color(colors.tab.active_text)
                 })
-                .child(title.clone())
-                .children(shortcut.map(|keys| div().text_color(colors.text.muted).child(keys)))
+                .child(div().min_w_0().truncate().child(title.clone()))
+                .children(
+                    shortcut
+                        .map(|keys| div().flex_none().text_color(colors.text.muted).child(keys)),
+                )
                 .when_some(on_click, |row, on_click| {
                     row.on_click(move |_, window, cx| {
                         cx.stop_propagation();
@@ -273,7 +287,8 @@ impl RenderOnce for MenuPanel {
             // A press in the panel is the panel's: the bar closes the menu on
             // any press that reaches it.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .min_w(PANEL_MIN_WIDTH)
+            .min_w(PANEL_MIN_WIDTH.min(available))
+            .max_w(available)
             .flex()
             .flex_col()
             .p_1()

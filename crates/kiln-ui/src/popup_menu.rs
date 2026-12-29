@@ -152,6 +152,7 @@ pub struct PopupMenu {
     enabled: Vec<bool>,
     highlighted: Option<usize>,
     item_nodes: bool,
+    density: Option<crate::ControlDensity>,
     modifiers: MenuModifiers,
     /// Its own focus, if it took it, and its element's key context.
     focus: Option<(MenuFocus, &'static str)>,
@@ -167,9 +168,16 @@ impl PopupMenu {
             enabled,
             highlighted: None,
             item_nodes: false,
+            density: None,
             modifiers: MenuModifiers::None,
             focus: None,
         }
+    }
+
+    /// Fix this menu's spacing independently of the app preference.
+    pub fn density(mut self, density: crate::ControlDensity) -> Self {
+        self.density = Some(density);
+        self
     }
 
     /// Disables the items at `entries` (indices in the entries): drawn
@@ -366,6 +374,9 @@ impl PopupMenu {
                 }))
                 .ok();
             });
+        if let Some(density) = self.density {
+            panel = panel.density(density);
+        }
         if self.item_nodes {
             panel = panel.item_nodes();
         }

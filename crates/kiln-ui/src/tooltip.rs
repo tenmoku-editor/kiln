@@ -7,7 +7,7 @@ use gpui::{
 
 use kiln_l10n::tr;
 
-use crate::{ActiveTheme as _, FloatSurface as _, UiTheme};
+use crate::{ActiveTheme as _, ControlDensity, FloatSurface as _, UiTheme, control_density};
 
 /// A small label shown on hover, and a muted shortcut after it if there is
 /// one, such as `Search ⇧⌘F`. Built by GPUI's `.tooltip(…)`, which shows it
@@ -15,6 +15,7 @@ use crate::{ActiveTheme as _, FloatSurface as _, UiTheme};
 pub struct Tooltip {
     label: SharedString,
     shortcut: Option<SharedString>,
+    density: Option<ControlDensity>,
 }
 
 impl Tooltip {
@@ -28,7 +29,14 @@ impl Tooltip {
         Self {
             label: label.into(),
             shortcut: shortcut.map(Into::into),
+            density: None,
         }
+    }
+
+    /// Fix this tooltip's spacing independently of the app preference.
+    pub fn density(mut self, density: ControlDensity) -> Self {
+        self.density = Some(density);
+        self
     }
 
     /// The label, then the shortcut after a space if there is one.
@@ -65,6 +73,7 @@ pub fn tooltip_with_shortcut(
         let tooltip = Tooltip {
             label: label.clone(),
             shortcut: shortcut.clone(),
+            density: None,
         };
         cx.new(|_| tooltip).into()
     }
@@ -83,6 +92,7 @@ pub fn tooltip_with_live_shortcut<S: Into<SharedString>>(
         let tooltip = Tooltip {
             label: label.clone(),
             shortcut: shortcut(cx).map(Into::into),
+            density: None,
         };
         shown(tooltip.text());
         cx.new(|_| tooltip).into()
@@ -91,13 +101,14 @@ pub fn tooltip_with_live_shortcut<S: Into<SharedString>>(
 
 impl Render for Tooltip {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let density = self.density.unwrap_or_else(|| control_density(cx));
         let colors = &cx.theme().colors;
         let muted = colors.text.muted;
         div()
             .flex()
             .gap_2()
-            .px_2()
-            .py_1()
+            .px(density.field_padding_x())
+            .py(density.tooltip_padding_y())
             .rounded_sm()
             .float_surface_flat("tooltip", colors)
             .text_size(px(12.))

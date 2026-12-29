@@ -80,31 +80,37 @@ fn overlays_draw_the_raised_surface_with_a_control_edge_and_the_float_shadow(
             SHADOW_FLOAT.weak,
         ),
     ];
-    for (theme, data, alpha) in themes {
-        cx.update(|_, cx| set_theme(cx, Theme::new(data)));
-        take_floats();
-        cx.update(|window, _| window.refresh());
-        draw(cx);
-        let floats = take_floats();
-        let colors = cx.update(|_, cx| cx.theme().colors);
-        for (who, shadows) in [
-            ("palette-frame", vec![float_shadow_at(alpha)]),
-            ("menu-panel", vec![float_shadow_at(alpha)]),
-            ("prompt", vec![float_shadow_at(alpha)]),
-            ("tooltip", vec![]),
-        ] {
-            let drawn = floats.iter().rev().find(|(name, ..)| *name == who);
-            let look = drawn.map(|(_, fill, edge, shadows)| (*fill, *edge, shadows.clone()));
-            assert_eq!(
-                look,
-                Some((colors.surface.raised, colors.border.control, shadows)),
-                "assertion: in {theme}, {who} is drawn on surface.raised with a border.control \
+    for density in [
+        crate::ControlDensity::Comfortable,
+        crate::ControlDensity::Compact,
+    ] {
+        cx.update(|_, cx| crate::set_control_density(cx, density));
+        for (theme, data, alpha) in themes.clone() {
+            cx.update(|_, cx| set_theme(cx, Theme::new(data)));
+            take_floats();
+            cx.update(|window, _| window.refresh());
+            draw(cx);
+            let floats = take_floats();
+            let colors = cx.update(|_, cx| cx.theme().colors);
+            for (who, shadows) in [
+                ("palette-frame", vec![float_shadow_at(alpha)]),
+                ("menu-panel", vec![float_shadow_at(alpha)]),
+                ("prompt", vec![float_shadow_at(alpha)]),
+                ("tooltip", vec![]),
+            ] {
+                let drawn = floats.iter().rev().find(|(name, ..)| *name == who);
+                let look = drawn.map(|(_, fill, edge, shadows)| (*fill, *edge, shadows.clone()));
+                assert_eq!(
+                    look,
+                    Some((colors.surface.raised, colors.border.control, shadows)),
+                    "assertion: in {theme}, {who} is drawn on surface.raised with a border.control \
                  edge and {}",
-                match who {
-                    "tooltip" => "no shadow",
-                    _ => "the float shadow",
-                },
-            );
+                    match who {
+                        "tooltip" => "no shadow",
+                        _ => "the float shadow",
+                    },
+                );
+            }
         }
     }
 }
