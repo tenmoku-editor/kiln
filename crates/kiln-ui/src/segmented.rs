@@ -21,7 +21,7 @@ type ChangeHandler = Rc<dyn Fn(&usize, &mut Window, &mut App)>;
 
 /// A row of labelled segments in one `border.control` outline, one of them
 /// chosen: the chosen one on `state.selected_inactive` (the design's
-/// pressed segment) in `text.primary`, the others muted, hovered on
+/// pressed segment) in adjusted primary ink, the others muted, hovered on
 /// `state.hover`. Clicking another segment reports its index to
 /// `on_change`; the choice is the caller's to keep.
 ///
@@ -55,11 +55,15 @@ pub struct SegmentedControl {
 
 /// A segment's (background, text) for whether it's chosen; `None` draws
 /// no background.
-pub(crate) fn segment_colors(chosen: bool, c: &Tokens<Hsla>) -> (Option<Hsla>, Hsla) {
+pub(crate) fn segment_colors(
+    chosen: bool,
+    c: &Tokens<Hsla>,
+    labels: crate::LabelColors,
+) -> (Option<Hsla>, Hsla) {
     if chosen {
-        (Some(c.state.selected_inactive), c.text.primary)
+        (Some(c.state.selected_inactive), labels.selected)
     } else {
-        (None, c.text.muted)
+        (None, labels.segment)
     }
 }
 
@@ -179,12 +183,13 @@ impl SegmentedControl {
             .map_or_else(|| density.height(), ButtonSize::height);
         let c = cx.theme().colors;
         let hover = c.state.hover;
+        let labels = crate::LabelColors::active(cx);
         let disabled = self.disabled;
         let (selected, count) = (self.selected, self.segments.len());
         let on_change = self.on_change.filter(|_| !disabled);
         let segments = self.segments.into_iter().enumerate().map(|(ix, label)| {
             let chosen = ix == selected;
-            let (background, text) = segment_colors(chosen, &c);
+            let (background, text) = segment_colors(chosen, &c, labels);
             let selector = format!("segment:{label}");
             let segment = div()
                 .id(ix)

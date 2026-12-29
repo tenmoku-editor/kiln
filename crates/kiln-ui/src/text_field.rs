@@ -715,7 +715,7 @@ impl EntityInputHandler for TextField {
 impl Render for TextField {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let colors = cx.theme().colors;
-        let ink = FieldColors::resolve(&colors, self.error.is_some());
+        let ink = FieldColors::active(cx, self.error.is_some());
         let density = self.density.unwrap_or_else(|| control_density(cx));
         let focused = self.focus.is_focused(window);
         let name = self

@@ -9,12 +9,9 @@ use gpui::{
     AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
     Render, Styled as _, Subscription, Window, div, px,
 };
-use kiln::{
-    prelude::*,
-    ui::{
-        ControlDensity, SegmentedControl, TextField, TextFieldEvent, TextInput, TextInputEvent,
-        control_density, set_control_density, ui_theme, v_flex,
-    },
+use kiln::ui::{
+    ControlDensity, SegmentedControl, TextField, TextFieldEvent, TextInput, TextInputEvent,
+    control_density, set_control_density, ui_theme, v_flex,
 };
 use kiln_l10n::Text;
 
@@ -94,7 +91,7 @@ impl TextPage {
 
 impl Render for TextPage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let c = cx.theme().colors;
+        let labels = kiln::ui::LabelColors::active(cx);
         let value = self.field.read(cx).value().to_owned();
         let selected = self.field.read(cx).selected_range();
         let input_text = self.input.read(cx).text().to_owned();
@@ -104,13 +101,17 @@ impl Render for TextPage {
             .child(self.field.clone())
             .child(
                 div()
-                    .text_color(c.text.muted)
+                    .text_color(labels.secondary)
                     .child(format!("Value: {value:?}, selection {selected:?}")),
             )
-            .child(div().text_color(c.text.muted).child(match &self.submitted {
-                Some(text) => format!("Submitted: {text:?}"),
-                None => "Press Enter to submit".to_owned(),
-            }));
+            .child(
+                div()
+                    .text_color(labels.secondary)
+                    .child(match &self.submitted {
+                        Some(text) => format!("Submitted: {text:?}"),
+                        None => "Press Enter to submit".to_owned(),
+                    }),
+            );
         let input = v_flex()
             .gap_2()
             .w(px(420.))
@@ -128,7 +129,7 @@ impl Render for TextPage {
             )
             .child(
                 div()
-                    .text_color(c.text.muted)
+                    .text_color(labels.secondary)
                     .child(format!("Text: {input_text:?}")),
             );
         let density = SegmentedControl::new("density", "Control density")
@@ -150,10 +151,10 @@ impl Render for TextPage {
             .child(match error {
                 Some(message) => div()
                     .debug_selector(|| "opacity-error".into())
-                    .text_color(c.status.error)
+                    .text_color(labels.error)
                     .child(message.resolve()),
                 None => div()
-                    .text_color(c.text.muted)
+                    .text_color(labels.secondary)
                     .child("Whole numbers from 0 to 100"),
             });
         page_root("text-page", cx).child(

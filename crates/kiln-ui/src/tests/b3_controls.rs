@@ -229,10 +229,12 @@ fn a_toggle_is_on_in_a_tint_of_the_accent() {
         assert_eq!(text, c.text.primary);
         assert_eq!(toggle_colors(false, c), (None, c.text.muted));
         // A segmented control's chosen segment is the design's pressed one.
+        let labels = crate::LabelColors::resolve(&theme);
         assert_eq!(
-            segment_colors(true, c),
-            (Some(c.state.selected_inactive), c.text.primary)
+            segment_colors(true, c, labels),
+            (Some(c.state.selected_inactive), labels.selected)
         );
+        assert_eq!(segment_colors(false, c, labels), (None, labels.segment));
     }
 }
 

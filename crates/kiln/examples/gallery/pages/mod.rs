@@ -88,13 +88,12 @@ pub(crate) fn section(
     content: impl IntoElement,
     cx: &App,
 ) -> gpui::Div {
-    let c = &cx.theme().colors;
     v_flex()
         .gap_2()
         .child(
             div()
                 .text_size(px(11.))
-                .text_color(c.text.muted)
+                .text_color(kiln::ui::LabelColors::active(cx).secondary)
                 .child(title.into()),
         )
         .child(content)
@@ -113,7 +112,7 @@ pub(crate) fn labelled(
             div()
                 .w(px(96.))
                 .flex_none()
-                .text_color(cx.theme().colors.text.muted)
+                .text_color(kiln::ui::LabelColors::active(cx).secondary)
                 .child(label.into()),
         )
         .child(content)
@@ -166,7 +165,11 @@ pub(crate) fn page_frame(title: &str, blurb: &str, cx: &App) -> gpui::Div {
                     .text_color(c.text.primary)
                     .child(title.to_owned()),
             )
-            .child(div().text_color(c.text.muted).child(blurb.to_owned())),
+            .child(
+                div()
+                    .text_color(kiln::ui::LabelColors::active(cx).secondary)
+                    .child(blurb.to_owned()),
+            ),
     )
 }
 
@@ -193,7 +196,7 @@ impl Render for Placeholder {
             .items_center()
             .justify_center()
             .bg(c.surface.panel)
-            .text_color(c.text.muted)
+            .text_color(kiln::ui::LabelColors::active(cx).secondary)
             .child(self.label.clone())
     }
 }

@@ -190,12 +190,16 @@ impl Gallery {
             .child(
                 div()
                     .w(px(110.))
-                    .text_color(c.text.muted)
+                    .text_color(kiln::ui::LabelColors::active(cx).secondary)
                     .child(self.page.title()),
             )
             .child(paging)
             .child(div().flex_1())
-            .child(div().text_color(c.text.muted).child("Theme"))
+            .child(
+                div()
+                    .text_color(kiln::ui::LabelColors::active(cx).secondary)
+                    .child("Theme"),
+            )
             .child(switcher)
     }
 

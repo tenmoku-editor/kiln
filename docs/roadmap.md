@@ -16,7 +16,7 @@ This plan serves the [product vision](vision.md) under the [architecture and ext
 
 ## K1 · Give applications a coherent visual foundation
 
-**K1.1 and K1.2 in progress.** [Live density, field validation and Gallery comparisons](k1.md) cover buttons, fields, segmented controls, popup menus and tooltips in three palettes. Remaining role coverage, the wider accessibility matrix and converter update remain open.
+**K1.1 and K1.2 in progress.** [Live density, field validation and Gallery comparisons](k1.md) cover buttons, fields, segmented controls, popup menus and tooltips in three palettes. [Readable label roles](k1.md#readable-labels) now cover secondary text, input placeholders, segmented controls, error guidance and shortcuts across normal and high contrast. Other role coverage, the wider accessibility matrix and converter update remain open.
 
 | Ticket | Requires | Deliverable and exit |
 | --- | --- | --- |

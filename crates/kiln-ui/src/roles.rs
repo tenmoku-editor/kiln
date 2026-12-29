@@ -161,6 +161,16 @@ pub struct FieldColors {
 }
 
 impl FieldColors {
+    /// The active field colors, including the readable placeholder role.
+    /// [`Self::resolve`] is the raw-token alternative for custom controls.
+    pub fn active(cx: &App, invalid: bool) -> Self {
+        use crate::ActiveTheme as _;
+        Self {
+            placeholder: crate::LabelColors::active(cx).secondary,
+            ..Self::resolve(&cx.theme().colors, invalid)
+        }
+    }
+
     /// A validation error changes the edge. Focus remains independently visible.
     pub fn resolve(colors: &Tokens<Hsla>, invalid: bool) -> Self {
         Self {

@@ -223,6 +223,7 @@ impl MenuPanel {
 impl RenderOnce for MenuPanel {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let colors = cx.theme().colors;
+        let labels = crate::LabelColors::active(cx);
         let density = self.density.unwrap_or_else(|| crate::control_density(cx));
         let available = window.viewport_size().width;
         let border = colors.border.default;
@@ -239,6 +240,14 @@ impl RenderOnce for MenuPanel {
             let on_click = self.on_click.clone().filter(|_| !disabled);
             let on_hover = self.on_hover.clone().filter(|_| !disabled);
             let selector = format!("menu-item:{title}");
+            let highlighted = !disabled && self.highlighted == Some(ix);
+            let hint = if disabled {
+                colors.text.muted
+            } else if highlighted {
+                labels.highlighted
+            } else {
+                labels.raised
+            };
             let row = div()
                 .id(("menu-item", ix))
                 .debug_selector(move || selector)
@@ -252,15 +261,12 @@ impl RenderOnce for MenuPanel {
                 .px(density.padding_x())
                 .rounded_sm()
                 .when(disabled, |row| row.text_color(colors.text.muted))
-                .when(!disabled && self.highlighted == Some(ix), |row| {
+                .when(highlighted, |row| {
                     row.bg(colors.list.row_selected)
                         .text_color(colors.tab.active_text)
                 })
                 .child(div().min_w_0().truncate().child(title.clone()))
-                .children(
-                    shortcut
-                        .map(|keys| div().flex_none().text_color(colors.text.muted).child(keys)),
-                )
+                .children(shortcut.map(|keys| div().flex_none().text_color(hint).child(keys)))
                 .when_some(on_click, |row, on_click| {
                     row.on_click(move |_, window, cx| {
                         cx.stop_propagation();

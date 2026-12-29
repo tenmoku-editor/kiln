@@ -841,3 +841,99 @@ fn segmented_density_respects_local_overrides_and_explicit_sizes(cx: &mut TestAp
         px(26.)
     );
 }
+
+#[gpui::test]
+fn label_colors_follow_theme_and_contrast_on_their_actual_surfaces(cx: &mut TestAppContext) {
+    use crate::{FieldColors, LabelColors, theme::color};
+    use kiln_core::theme::{least_contrast, over, surface_grounds};
+    cx.update(|cx| {
+        let fallback = LabelColors::active(cx);
+        for palette in [
+            Theme::dark(),
+            Theme::light(),
+            theme(
+                r##"
+            name = "Translucent"
+            appearance = "dark"
+            [text]
+            muted = "#8899aa52"
+            [surface]
+            raised = "#141722a1"
+            [list]
+            row_selected = "#44667777"
+            "##,
+            ),
+        ] {
+            set_theme(cx, palette.clone());
+            let before = LabelColors::active(cx);
+            for (preference, target) in [(Contrast::Normal, 4.5), (Contrast::High, 7.0)] {
+                GlobalTheme::set_contrast(cx, preference);
+                let labels = LabelColors::active(cx);
+                let t = &cx.theme().data().tokens;
+                let [background, panel, _, raised] = surface_grounds(t);
+                let selected = t.state.selected_inactive;
+                let hover = t.state.hover;
+                let check = |name, ink, grounds: &[Color]| {
+                    let ratio = least_contrast(color(ink), grounds);
+                    assert!(
+                        ratio >= target,
+                        "{} {preference:?} {name} at {ratio}",
+                        palette.name
+                    );
+                };
+                check("secondary", labels.secondary, &[background, panel]);
+                check("error", labels.error, &[background]);
+                check("tooltip", labels.raised, &[raised]);
+                check(
+                    "menu shortcut",
+                    labels.highlighted,
+                    &[over(t.list.row_selected, raised)],
+                );
+                check(
+                    "segment",
+                    labels.segment,
+                    &[
+                        background,
+                        panel,
+                        over(hover, background),
+                        over(hover, panel),
+                    ],
+                );
+                check(
+                    "selected segment",
+                    labels.selected,
+                    &[over(selected, background), over(selected, panel)],
+                );
+                assert_eq!(FieldColors::active(cx, false).placeholder, labels.secondary);
+                assert_eq!(
+                    FieldColors::active(cx, true).border,
+                    cx.theme().colors.status.error
+                );
+            }
+            GlobalTheme::set_contrast(cx, Contrast::Normal);
+            assert_eq!(LabelColors::active(cx), before);
+            assert_eq!(cx.theme(), &palette);
+        }
+        set_theme(cx, Theme::dark());
+        assert_eq!(LabelColors::active(cx), fallback);
+    });
+}
+
+#[gpui::test]
+fn readable_custom_labels_keep_their_exact_ink_and_legacy_tokens(cx: &mut TestAppContext) {
+    use crate::LabelColors;
+    cx.update(|cx| {
+        let custom = UiTheme {
+            muted_text: gpui::rgba(0xe0e8ffda).into(),
+            ..UiTheme::default_dark()
+        };
+        set_ui_theme(cx, custom);
+        assert_eq!(LabelColors::active(cx).secondary, custom.muted_text);
+        assert_eq!(LabelColors::active(cx).raised, custom.muted_text);
+        let original = UiTheme::default_dark();
+        set_ui_theme(cx, original);
+        assert_ne!(LabelColors::active(cx).secondary, original.muted_text);
+        assert_eq!(ui_theme(cx), original);
+        assert_eq!(cx.theme().colors.text.muted, original.muted_text);
+    });
+}

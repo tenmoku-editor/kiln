@@ -126,6 +126,7 @@ pub fn set_ui_theme(cx: &mut App, theme: UiTheme) {
         Contrast::High => active.ui_theme(),
     };
     cx.set_global(GlobalTheme {
+        labels: LabelColors::resolve(&active),
         active,
         plain,
         choice: None,
@@ -147,7 +148,7 @@ pub fn hsla(color: Color) -> Hsla {
 }
 
 /// A theme colour for GPUI's, to the nearest 8 bits a channel.
-fn color(hsla: Hsla) -> Color {
+pub(crate) fn color(hsla: Hsla) -> Color {
     let Rgba { r, g, b, a } = hsla.into();
     let byte = |channel: f32| u32::from((channel.clamp(0., 1.) * 255.).round() as u8);
     Color::rgba(byte(r) << 24 | byte(g) << 16 | byte(b) << 8 | byte(a))
@@ -336,10 +337,85 @@ pub enum ThemeMode {
     System,
 }
 
+/// Ink for small labels on common control surfaces. Read with
+/// [`LabelColors::active`]. The original theme tokens remain available for
+/// decorative marks and controls with their own background.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct LabelColors {
+    /// Supporting text and placeholders on the window or panel.
+    pub secondary: Hsla,
+    /// Validation guidance on the window background.
+    pub error: Hsla,
+    /// Shortcut hints on raised menus and tooltips.
+    pub raised: Hsla,
+    /// Shortcut hints on the highlighted row of a raised menu.
+    pub highlighted: Hsla,
+    /// The idle and hovered labels of a segmented control.
+    pub(crate) segment: Hsla,
+    /// The selected label of a segmented control.
+    pub(crate) selected: Hsla,
+}
+
+impl LabelColors {
+    /// Resolved once per theme change. User contrast preferences apply
+    /// before this step. A theme with sufficient contrast keeps its ink.
+    pub fn active(cx: &App) -> Self {
+        static INITIAL: LazyLock<LabelColors> = LazyLock::new(|| LabelColors::resolve(&DARK));
+        cx.try_global::<GlobalTheme>()
+            .map_or_else(|| *INITIAL, |theme| theme.labels)
+    }
+
+    pub(crate) fn resolve(theme: &Theme) -> Self {
+        use kiln_core::theme::{HIGH_CONTRAST_TEXT, at_least, least_contrast, over};
+        let colors = &theme.colors;
+        let target = match theme.data().contrast {
+            Contrast::Normal => 4.5,
+            Contrast::High => HIGH_CONTRAST_TEXT,
+        };
+        let background = over(color(colors.surface.background), Color::rgb(0));
+        let panel = over(color(colors.surface.panel), background);
+        let raised = over(color(colors.surface.raised), background);
+        let hover = color(colors.state.hover);
+        let selected = color(colors.state.selected_inactive);
+        let fit = |ink: Hsla, grounds: &[Color]| {
+            let original = color(ink);
+            if least_contrast(original, grounds) >= target {
+                ink
+            } else {
+                hsla(at_least(original, grounds, target))
+            }
+        };
+        Self {
+            secondary: fit(colors.text.muted, &[background, panel]),
+            error: fit(colors.status.error, &[background]),
+            raised: fit(colors.text.muted, &[raised]),
+            highlighted: fit(
+                colors.text.muted,
+                &[over(color(colors.list.row_selected), raised)],
+            ),
+            segment: fit(
+                colors.text.muted,
+                &[
+                    background,
+                    panel,
+                    over(hover, background),
+                    over(hover, panel),
+                ],
+            ),
+            selected: fit(
+                colors.text.primary,
+                &[over(selected, background), over(selected, panel)],
+            ),
+        }
+    }
+}
+
 /// The active theme, as a GPUI global: follow changes with
 /// `cx.observe_global::<GlobalTheme>`.
 #[derive(Clone, Debug)]
 pub struct GlobalTheme {
+    labels: LabelColors,
     /// `plain` at `contrast`: what's drawn.
     active: Theme,
     /// The theme set, or picked from `choice`, before the contrast.
@@ -619,6 +695,7 @@ fn activate(
     set_active(&active);
     cx.set_global(ActiveUiTheme(active.ui_theme()));
     cx.set_global(GlobalTheme {
+        labels: LabelColors::resolve(&active),
         active,
         plain,
         choice,

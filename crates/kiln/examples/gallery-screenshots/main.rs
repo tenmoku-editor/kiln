@@ -15,6 +15,7 @@
 //! `KILN_GALLERY_THEME` names, dark unless it's `light`. Set
 //! `KILN_GALLERY_DENSITY=compact` for the compact layout. To use a custom
 //! palette, set `KILN_GALLERY_THEME_FILE` to the path of a Kiln theme.
+//! `KILN_GALLERY_CONTRAST=high` applies the user contrast preference.
 //!
 //! The goldens are drawn by Metal on macOS, and only macOS compares with
 //! them: elsewhere the comparison says so and exits cleanly. `render`
@@ -186,6 +187,11 @@ fn render(cx: &mut OffscreenApp, args: &[String]) -> Result<()> {
     };
     if std::env::var("KILN_GALLERY_DENSITY").as_deref() == Ok("compact") {
         cx.update_app(|cx| kiln::ui::set_control_density(cx, kiln::ui::ControlDensity::Compact));
+    }
+    if std::env::var("KILN_GALLERY_CONTRAST").as_deref() == Ok("high") {
+        cx.update_app(|cx| {
+            kiln::ui::GlobalTheme::set_contrast(cx, kiln::core::theme::Contrast::High)
+        });
     }
     capture(cx, page, mode, size)?.save(out)?;
     println!("wrote {out}");

@@ -1081,7 +1081,7 @@ impl Render for TextInput {
         let colors = &cx.theme().colors;
         let (text, muted, panel) = (
             colors.tab.active_text,
-            colors.text.muted,
+            crate::LabelColors::active(cx).secondary,
             colors.surface.panel,
         );
         let focused = self.focus.is_focused(window);

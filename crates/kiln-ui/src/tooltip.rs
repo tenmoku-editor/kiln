@@ -103,7 +103,7 @@ impl Render for Tooltip {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let density = self.density.unwrap_or_else(|| control_density(cx));
         let colors = &cx.theme().colors;
-        let muted = colors.text.muted;
+        let muted = crate::LabelColors::active(cx).raised;
         div()
             .flex()
             .gap_2()

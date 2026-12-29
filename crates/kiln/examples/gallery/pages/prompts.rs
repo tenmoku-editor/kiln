@@ -164,7 +164,11 @@ impl Render for PromptsPage {
                 cx,
             )
             .child(section("WINDOW.PROMPT", buttons, cx))
-            .child(div().text_color(c.text.muted).child(answer))
+            .child(
+                div()
+                    .text_color(kiln::ui::LabelColors::active(cx).secondary)
+                    .child(answer),
+            )
             .child(
                 h_flex()
                     .items_start()
