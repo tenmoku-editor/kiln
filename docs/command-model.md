@@ -25,7 +25,7 @@ which may borrow) and their transaction type (`Tx`). Registering a command:
 
 - Without args, it takes one call: `register(id, title, handler)`. The handler
   gets `&mut T::Target` and the invoking `Actor`.
-- With typed args, it's `register_with_args::<A>(id, title, handler)`, where
+- With typed args, it's `register_with_args::<A, _>(id, title, handler)`, where
   `A: DeserializeOwned + JsonSchema`. The registry deserializes the
   invocation's `args` into `A` before the handler runs. Args that don't
   deserialize give `DispatchError::BadArgs` with serde's message and run
@@ -39,6 +39,11 @@ which may borrow) and their transaction type (`Tx`). Registering a command:
 `description`, `args_schema` (the schemars JSON schema, `None` without args),
 `context` and `mutates_buffer`. `CommandMeta` is `Serialize`, so the palette
 and an agent's tool list read it the same way.
+
+The [headless project example](../crates/kiln-command/src/registry.rs) shows
+registration against a borrowed service. `validate` checks registry
+applicability and argument shape without calling the handler. The service
+checks app state, such as the expected revision, when the command runs.
 
 A command with typed args looks like `editor.move { motion, extend = false,
 count = 1 }`. A count can come from a script or an agent as well as from

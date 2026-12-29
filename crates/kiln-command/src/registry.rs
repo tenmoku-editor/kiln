@@ -157,6 +157,85 @@ struct Entry<T: CommandTarget> {
 }
 
 /// The commands for one kind of target, by ID.
+///
+/// # Headless example
+///
+/// A command can borrow a service for one dispatch and return a transaction
+/// ID. Registration supplies the argument schema. The service checks the
+/// current revision when the command runs.
+///
+/// ```
+/// use kiln_command::{
+///     CommandError, CommandTarget, DispatchError, Dispatched, Effect, Invocation, Registry,
+/// };
+/// use schemars::JsonSchema;
+/// use serde::Deserialize;
+/// use serde_json::json;
+///
+/// struct Project {
+///     revision: u64,
+///     title: String,
+/// }
+///
+/// impl Project {
+///     fn rename(&mut self, args: Rename) -> Result<u64, CommandError> {
+///         if self.revision != args.expected_revision {
+///             return Err(CommandError::new("project revision changed"));
+///         }
+///         self.title = args.title;
+///         self.revision += 1;
+///         Ok(self.revision)
+///     }
+/// }
+///
+/// struct ProjectCommands;
+///
+/// impl CommandTarget for ProjectCommands {
+///     type Tx = u64;
+///     type Target<'a> = &'a mut Project;
+/// }
+///
+/// #[derive(Deserialize, JsonSchema)]
+/// #[serde(deny_unknown_fields)]
+/// struct Rename {
+///     expected_revision: u64,
+///     title: String,
+/// }
+///
+/// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// let mut registry = Registry::<ProjectCommands>::new();
+/// registry.register_with_args::<Rename, _>(
+///     "project.rename",
+///     "Rename project",
+///     |project, _, args| {
+///         let transaction = project.rename(args)?;
+///         Ok(Dispatched::new(Effect::Notify).with_transactions(vec![transaction]))
+///     },
+/// )?;
+///
+/// let mut project = Project {
+///     revision: 0,
+///     title: "Draft".into(),
+/// };
+/// let rename = Invocation::of("project.rename")?
+///     .args(json!({ "expected_revision": 0, "title": "First cut" }));
+///
+/// assert!(registry.validate(&rename)?.args_schema.is_some());
+/// assert_eq!(
+///     registry.dispatch(&mut &mut project, &rename)?.transactions,
+///     [1]
+/// );
+///
+/// // The same invocation still has valid args, but its revision is now stale.
+/// registry.validate(&rename)?;
+/// assert!(matches!(
+///     registry.dispatch(&mut &mut project, &rename),
+///     Err(DispatchError::Failed { .. })
+/// ));
+/// assert_eq!((project.revision, project.title.as_str()), (1, "First cut"));
+/// # Ok(())
+/// # }
+/// ```
 pub struct Registry<T: CommandTarget> {
     entries: Vec<Entry<T>>,
     index: HashMap<CommandId, usize>,
