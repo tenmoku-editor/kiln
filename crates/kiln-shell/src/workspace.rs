@@ -885,7 +885,7 @@ impl Workspace<ItemPane> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let new_pane = |_: &mut Window, cx: &mut App| cx.new(ItemPane::new);
+        let new_pane = |_: &mut Window, cx: &mut App| cx.new(ItemPane::in_workspace);
         let first = new_pane(window, cx);
         Self::new(context, first, new_pane, window, cx)
     }

@@ -37,6 +37,7 @@ use std::{
     rc::Rc,
 };
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Axis, Bounds, ClickEvent, Context, DragMoveEvent, Entity,
     EntityId, EventEmitter, FocusHandle, Focusable, InteractiveElement as _, IntoElement,
@@ -1099,12 +1100,25 @@ pub trait PaneView:
 /// the host's around them.
 pub struct ItemPane {
     state: PaneState<ItemPane>,
+    workspace_background: bool,
 }
 
 impl ItemPane {
     pub fn new(cx: &mut Context<Self>) -> Self {
         Self {
             state: PaneState::new(cx),
+            workspace_background: false,
+        }
+    }
+
+    fn needs_background(&self, background: gpui::Hsla) -> bool {
+        !self.workspace_background || background.a < 1.
+    }
+
+    pub(crate) fn in_workspace(cx: &mut Context<Self>) -> Self {
+        Self {
+            workspace_background: true,
+            ..Self::new(cx)
         }
     }
 
@@ -1138,6 +1152,7 @@ impl PaneView for ItemPane {
 
     fn new_peer(&self, cx: &mut Context<Self>) -> Self {
         let mut pane = Self::new(cx);
+        pane.workspace_background = self.workspace_background;
         pane.state.set_peers(self.state.peers.clone());
         pane
     }
@@ -1176,7 +1191,11 @@ impl Render for ItemPane {
             .h_full()
             .flex()
             .flex_col()
-            .bg(ui.background)
+            // The workspace shell already paints this exact background under
+            // the pane. Translucent layers still need their original blending.
+            .when(self.needs_background(ui.background), |pane| {
+                pane.bg(ui.background)
+            })
             .child(self.state.record_bounds())
             .children(tab_bar)
             .child(
@@ -1243,7 +1262,25 @@ mod tests {
 
     use gpui::SharedString;
 
-    use super::tab_descriptions;
+    use super::{ItemPane, PaneView, tab_descriptions};
+
+    #[gpui::test]
+    fn only_workspace_panes_share_an_opaque_background(cx: &mut gpui::TestAppContext) {
+        use gpui::{AppContext as _, hsla};
+
+        let standalone = cx.new(ItemPane::new);
+        let hosted = cx.new(ItemPane::in_workspace);
+        let peer = hosted.update(cx, |pane, cx| cx.new(|cx| pane.new_peer(cx)));
+        let opaque = hsla(0., 0., 0., 1.);
+        let translucent = hsla(0., 0., 0., 0.5);
+        cx.read(|cx| {
+            assert!(standalone.read(cx).needs_background(opaque));
+            for pane in [hosted, peer] {
+                assert!(!pane.read(cx).needs_background(opaque));
+                assert!(pane.read(cx).needs_background(translucent));
+            }
+        });
+    }
 
     /// Each path's file name as its title, and the descriptions for them.
     fn described(paths: &[&str]) -> Vec<Option<String>> {
