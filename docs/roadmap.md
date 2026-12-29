@@ -40,7 +40,7 @@ This plan serves the [product vision](vision.md) under the [architecture and ext
 
 ## K3 · Prove composition beyond editors
 
-**K3.1 in progress.** The [drawing example](k3-precision.md) exercises validated physical units, keyboard steps and cancellable drag preview. Conversion and undo belong to the example. Evaluate reuse in a second consumer before proposing a public API.
+**K3.1 verified on Linux.** The [drawing and room controller examples](k3-precision.md) share a precision-entry recipe with validation, keyboard steps and cancellable drag preview. Each owns conversion, preview and undo. Keep the recipe in examples pending the K3.4 consumer exercise.
 
 | Ticket | Requires | Deliverable and exit |
 | --- | --- | --- |
