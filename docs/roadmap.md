@@ -28,7 +28,7 @@ This plan serves the [product vision](vision.md) under the [architecture and ext
 
 ## K2 · Make the Gallery a development tool
 
-**K2.1 and K2.2 verified on Linux.** [Four searchable recipes](k2.md) provide live control states, keyboard guidance and reusable Rust source. A [standalone app](k2.md#reuse-a-recipe-in-a-separate-crate) builds from all four copied files. The [playground](k2.md#k22--compare-a-live-recipe) exercises theme, density, locale, focus and motion. [K2.3 diagnostics](k2-diagnostics.md) record first content paint, viewport-aware paint cadence and per-thread scheduler time, with paired Linux theme, resize and sustained animation measurements under controlled CPU affinity. The animation probe tracks missed runs and phase error and measures cached layout separately from presentation cadence. The animation trace also distinguishes indices missed at frame advance, at content paint and in X11 observation. The trace measures callback intervals, selection-to-content-paint latency and X11 polling gaps separately. The scheduler wakeup counter still needs a host exposing that signal.
+**K2 complete on Linux.** [Four searchable recipes](k2.md) provide live control states, keyboard guidance and reusable Rust source. A [standalone app](k2.md#reuse-a-recipe-in-a-separate-crate) builds from all four copied files. The [playground](k2.md#k22--compare-a-live-recipe) exercises theme, density, locale, focus and motion. [K2.3 diagnostics](k2-diagnostics.md) record first content paint, viewport-aware paint cadence and per-thread scheduler time, with paired Linux theme, resize and sustained animation measurements under controlled CPU affinity. The animation probe tracks missed runs and phase error and measures cached layout separately from presentation cadence. The animation trace also distinguishes indices missed at frame advance, at content paint and in X11 observation. The trace measures callback intervals, selection-to-content-paint latency and X11 polling gaps separately. An [isolated Linux guest](k2-diagnostics.md#scheduler-counter-verification) verified the wakeup counter. The native host verified the unavailable case.
 
 | Ticket | Requires | Deliverable and exit |
 | --- | --- | --- |
@@ -39,6 +39,8 @@ This plan serves the [product vision](vision.md) under the [architecture and ext
 **Exit.** A developer can find, customize and compile a control in a separate consumer without copying Gallery internals. A failing example or inaccessible state has a reproducible test.
 
 ## K3 · Prove composition beyond editors
+
+**K3.1 in progress.** The [drawing example](k3-precision.md) exercises validated physical units, keyboard steps and cancellable drag preview. Conversion and undo belong to the example. Evaluate reuse in a second consumer before proposing a public API.
 
 | Ticket | Requires | Deliverable and exit |
 | --- | --- | --- |

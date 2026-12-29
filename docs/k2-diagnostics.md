@@ -20,7 +20,7 @@ The [recorder](../crates/kiln/examples/gallery/diagnostics.rs) runs only in the 
 
 The recorder snapshots `/proc/thread-self/sched` and `/proc/thread-self/schedstat` at install and quit. Missing, malformed and decreasing counters return null. The parser treats the kernel's all-zero schedstat record as unavailable and preserves a measured zero wait when accounting is active. CPU time and runnable wait help distinguish work on the Gallery thread from CPU contention. A thread blocked waiting for rendering or I/O is outside runnable wait. Context switches, timeslices and wakeups count separate scheduler events. [Linux scheduler statistics](https://www.kernel.org/doc/html/latest/scheduler/sched-stats.html) · [Linux schedstat export](https://github.com/torvalds/linux/blob/v7.0/fs/proc/base.c#L478-L493)
 
-On the test host, `sched_schedstats` and `task_delayacct` were both 0, and tracefs was unreadable to the ordinary user. The compact schedstat file populated CPU and runnable wait, while wakeups remained null. Taskstats exposes CPU and delay accounting and context-switch counts. Direct wakeup validation still requires a host that exports the counter. No kernel settings were changed. [Linux taskstats fields](https://docs.kernel.org/accounting/taskstats-struct.html)
+On the test host, `sched_schedstats` and `task_delayacct` were both 0, and tracefs was unreadable to the ordinary user. The compact schedstat file populated CPU and runnable wait, while wakeups remained null. Taskstats exposes CPU and delay accounting and context-switch counts. A separate guest exposed the counter for the [direct check](#scheduler-counter-verification). No host kernel settings were changed. [Linux taskstats fields](https://docs.kernel.org/accounting/taskstats-struct.html)
 
 ## Paired overhead check
 
@@ -222,4 +222,24 @@ All 125 core tests passed on Linux. The 14 layout tests also passed 20 consecuti
 
 ```bash
 cargo test --locked -p kiln-core --lib layout:: -- --test-threads=8
+```
+
+## Scheduler counter verification
+
+The [two recorder snapshots](evidence/k2/wakeups.json) exercise install through quit in the headless GPUI Gallery. Four 10 ms sleeps interleaved with theme changes produced 11 content paints in both environments. The native Linux 7.0.0-48-generic host reported null wakeups. A diskless, network-disabled QEMU 10.2.1 guest running Ubuntu Linux 7.0.0-56-generic with `schedstats=enable` reported four main-thread wakeups. This checks counter availability and event accounting only. Emulated timings are excluded from performance results.
+
+Run the ordinary test on either host. To require wakeup support on an instrumented kernel, use the second command.
+
+```sh
+cargo test --locked -p kiln --test gallery gallery_records_thread_wakeups_and_paints -- --exact --nocapture --test-threads=1
+KILN_REQUIRE_WAKEUPS=1 cargo test --locked -p kiln --test gallery gallery_records_thread_wakeups_and_paints -- --exact --nocapture --test-threads=1
+```
+
+For the guest, package the same Gallery test executable as `/gallery` with its dynamic libraries, loader and BusyBox in an initramfs. Boot with one emulated CPU, 1 GiB RAM and procfs mounted. Run `KILN_REQUIRE_WAKEUPS=1 /gallery --exact gallery_records_thread_wakeups_and_paints --nocapture --test-threads=1`.
+
+The [native debug repeat](evidence/k2/theme-final.json) recorded 96 theme observations per condition. Pooled nearest-rank p50/p95/p99 visible latencies were 24.393/35.378/36.919 ms off and 24.501/35.942/36.475 ms on. Median active main-thread CPU per trial was 129.58 ms off and 130.16 ms on. The 0.59 ms difference is small relative to run variation. Four pairs do not establish a general overhead bound.
+
+```sh
+cargo build --locked -p kiln --example gallery
+VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json taskset -c 4-5,16-17 xvfb-run -a -s '-screen 0 1200x820x24 -dpi 96' python3 scripts/gallery_diagnostics.py target/debug/examples/gallery --pairs 4
 ```

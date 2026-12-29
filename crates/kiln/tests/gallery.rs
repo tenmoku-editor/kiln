@@ -543,3 +543,29 @@ fn playground_replay_is_bounded_and_respects_system_motion(cx: &mut TestAppConte
     click_recipe("replay", cx);
     assert!(!take_tween_frames().frames.iter().any(|frame| frame.running));
 }
+
+/// Exercise the real recorder on the Gallery thread. Linux kernels without
+/// scheduler statistics still record paints and report null for wakeups.
+#[gpui::test]
+fn gallery_records_thread_wakeups_and_paints(cx: &mut TestAppContext) {
+    cx.update(app::diagnostics::install);
+    let (_, window) = gallery(cx);
+    draw(window);
+    let (painted, before) = window.read(app::diagnostics::sample);
+    for _ in 0..4 {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        run("gallery.toggle_theme", window);
+        draw(window);
+    }
+    let (total, after) = window.read(app::diagnostics::sample);
+    assert!(total >= painted + 4);
+    if let (Some(start), Some(stop)) = (before, after) {
+        assert!(stop >= start + 4);
+    } else {
+        assert!(
+            std::env::var_os("KILN_REQUIRE_WAKEUPS").is_none(),
+            "This check needs a kernel exposing the per-thread wakeup counter"
+        );
+    }
+    cx.quit();
+}

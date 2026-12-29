@@ -1,0 +1,72 @@
+{
+  "linux_host": {
+    "gallery_diagnostics": 1,
+    "elapsed_us": 91082,
+    "content_paints": 11,
+    "first_content_paint_us": 9535,
+    "paint_interval_us": {
+      "count": 10,
+      "p50": 3728,
+      "p95": 14658,
+      "p99": 14658,
+      "max": 14658
+    },
+    "viewport_change_paints": 0,
+    "paint_cadence": {
+      "long_gap_threshold_us": 100000,
+      "same_viewport_us": {
+        "count": 10,
+        "p50": 3728,
+        "p95": 14658,
+        "p99": 14658,
+        "max": 14658
+      },
+      "changed_viewport_us": null,
+      "long_gap_us": null
+    },
+    "animation_indices": null,
+    "main_thread_wakeups": null,
+    "main_thread_voluntary_switches": 4,
+    "main_thread_involuntary_switches": 1,
+    "main_thread_cpu_ns": 50545013,
+    "main_thread_runnable_wait_ns": 3697
+  },
+  "linux_guest": {
+    "gallery_diagnostics": 1,
+    "elapsed_us": 1618988,
+    "content_paints": 11,
+    "first_content_paint_us": 574312,
+    "paint_interval_us": {
+      "count": 10,
+      "p50": 97185,
+      "p95": 124302,
+      "p99": 124302,
+      "max": 124302
+    },
+    "viewport_change_paints": 0,
+    "paint_cadence": {
+      "long_gap_threshold_us": 100000,
+      "same_viewport_us": {
+        "count": 5,
+        "p50": 93851,
+        "p95": 97185,
+        "p99": 97185,
+        "max": 97185
+      },
+      "changed_viewport_us": null,
+      "long_gap_us": {
+        "count": 5,
+        "p50": 107528,
+        "p95": 124302,
+        "p99": 124302,
+        "max": 124302
+      }
+    },
+    "animation_indices": null,
+    "main_thread_wakeups": 4,
+    "main_thread_voluntary_switches": 4,
+    "main_thread_involuntary_switches": 9,
+    "main_thread_cpu_ns": 1567567291,
+    "main_thread_runnable_wait_ns": 2129631
+  }
+}

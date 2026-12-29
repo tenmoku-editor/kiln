@@ -356,6 +356,15 @@ impl AnimationProbe {
 }
 
 #[cfg(test)]
+#[allow(dead_code, reason = "used by the Gallery integration test")]
+pub(crate) fn sample(cx: &App) -> (u64, Option<u64>) {
+    (
+        cx.global::<Recorder>().0.borrow().paints,
+        Schedule::read().wakeups,
+    )
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use gpui::{px, size};
