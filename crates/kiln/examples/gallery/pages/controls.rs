@@ -12,8 +12,8 @@ use gpui::{
 use kiln::{
     prelude::*,
     ui::{
-        Badge, BadgeTone, Button, ButtonSize, ButtonVariant, Checkbox, Icon, SegmentedControl,
-        Switch, ToggleButton, h_flex, ui_theme, v_flex,
+        Badge, BadgeTone, Button, ButtonSize, ButtonVariant, Checkbox, Icon, LabelColors,
+        SegmentedControl, Switch, ToggleButton, glyph, h_flex, ui_theme, v_flex,
     },
 };
 use kiln_l10n::Text;
@@ -149,15 +149,15 @@ impl ControlsPage {
                 });
             labelled(name, row, cx)
         });
-        let c = cx.theme().colors;
         let status = match &self.last_clicked {
             Some(what) => format!("Clicked {} times; last: {what}", self.clicks),
             None => "Click a button".to_owned(),
         };
-        v_flex()
-            .gap_2()
-            .children(rows)
-            .child(div().text_color(c.text.muted).child(status))
+        v_flex().gap_2().children(rows).child(
+            div()
+                .text_color(LabelColors::active(cx).secondary)
+                .child(status),
+        )
     }
 
     fn toggles(&self, cx: &mut Context<Self>) -> Div {
@@ -277,13 +277,16 @@ impl ControlsPage {
             .gap_2()
             .items_start()
             .child(
-                SegmentedControl::new("scope", "Settings scope")
-                    .segments(["You", "This project"])
-                    .selected(self.scope)
-                    .on_change(cx.listener(|page, ix: &usize, _, cx| {
-                        page.scope = *ix;
-                        cx.notify();
-                    })),
+                div().w(px(240.)).child(
+                    SegmentedControl::new("scope", "Settings scope")
+                        .segments(["You", "This project"])
+                        .fill()
+                        .selected(self.scope)
+                        .on_change(cx.listener(|page, ix: &usize, _, cx| {
+                            page.scope = *ix;
+                            cx.notify();
+                        })),
+                ),
             )
             .child(
                 h_flex()
@@ -310,11 +313,11 @@ fn badges(cx: &App) -> Div {
     let icon = |icon: Icon, badge: Badge| {
         div()
             .relative()
-            .size(px(16.))
+            .size(glyph::ICON)
             .child(
                 svg()
                     .path(icon.path())
-                    .size(px(16.))
+                    .size(glyph::ICON)
                     .text_color(c.list.icon),
             )
             .child(badge.surface(c.surface.background))

@@ -25,6 +25,20 @@ pub struct TextRole {
 }
 
 impl TextRole {
+    /// Apply all four type attributes to any GPUI styled element. Apply
+    /// local refinements afterwards. The family follows live host preferences.
+    pub fn apply<E: Styled>(self, element: E, cx: &App) -> E {
+        let family = match cx.try_global::<FontFamilies>() {
+            Some(families) => families.family(self.family, cx),
+            None => FontFamilies::default().family(self.family, cx),
+        };
+        element
+            .font_family(family)
+            .text_size(self.size)
+            .line_height(self.line_height)
+            .font_weight(gpui::FontWeight(f32::from(self.weight)))
+    }
+
     const fn new(family: FamilySlot, size: f32, line_height: f32, weight: u16) -> Self {
         Self {
             family,
@@ -90,6 +104,15 @@ impl Default for FontFamilies {
 }
 
 impl Global for FontFamilies {}
+
+/// Apply a new set of type families to open windows. Existing hosts that
+/// install a global directly and refresh their windows remain compatible.
+pub fn set_font_families(cx: &mut App, families: FontFamilies) {
+    if cx.try_global::<FontFamilies>().cloned().unwrap_or_default() != families {
+        cx.set_global(families);
+        cx.refresh_windows();
+    }
+}
 
 /// GPUI's name for the platform's UI font, the family widgets inherit today.
 const SYSTEM_UI_FONT: &str = ".SystemUIFont";

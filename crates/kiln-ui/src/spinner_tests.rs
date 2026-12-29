@@ -291,3 +291,25 @@ fn buttons_tabs_and_icon_refs_draw_the_spinner(cx: &mut TestAppContext) {
     assert_eq!(painted(cx), []);
     assert_eq!(next_frame(cx), 0);
 }
+
+#[gpui::test]
+fn motion_preference_controls_icons_live_and_respects_the_system(cx: &mut TestAppContext) {
+    use crate::{motion_enabled, set_motion};
+    cx.update(|cx| set_motion(false, cx));
+    let (_, cx) = open(cx, Shows::Widgets(Icon::LoaderCircle));
+    let stopped = painted(cx);
+    assert_eq!(stopped.len(), 3);
+    assert!(stopped.iter().all(|s| !s.turning));
+    assert_eq!(next_frame(cx), 0);
+    cx.update(|_, cx| {
+        set_motion(true, cx);
+        assert!(motion_enabled(cx));
+    });
+    assert!(painted(cx).iter().any(|s| s.turning));
+    cx.update(|_, cx| {
+        cx.set_reduce_motion(true);
+        set_motion(true, cx);
+        assert!(!motion_enabled(cx));
+    });
+    assert!(painted(cx).iter().all(|s| !s.turning));
+}

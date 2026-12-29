@@ -49,6 +49,7 @@ pub struct SegmentedControl {
     selected: usize,
     size: Option<ButtonSize>,
     density: Option<ControlDensity>,
+    fill: bool,
     disabled: bool,
     on_change: Option<ChangeHandler>,
 }
@@ -77,6 +78,7 @@ impl SegmentedControl {
             selected: 0,
             size: None,
             density: None,
+            fill: false,
             disabled: false,
             on_change: None,
         }
@@ -97,6 +99,14 @@ impl SegmentedControl {
     /// The chosen segment's index.
     pub fn selected(mut self, ix: usize) -> Self {
         self.selected = ix;
+        self
+    }
+
+    /// Divide the available width equally, truncating long visual labels.
+    /// The full labels remain the accessible names. The parent must supply
+    /// enough width for each segment's padding and at least one glyph.
+    pub fn fill(mut self) -> Self {
+        self.fill = true;
         self
     }
 
@@ -185,6 +195,7 @@ impl SegmentedControl {
         let hover = c.state.hover;
         let labels = crate::LabelColors::active(cx);
         let disabled = self.disabled;
+        let fill = self.fill;
         let (selected, count) = (self.selected, self.segments.len());
         let on_change = self.on_change.filter(|_| !disabled);
         let segments = self.segments.into_iter().enumerate().map(|(ix, label)| {
@@ -203,6 +214,7 @@ impl SegmentedControl {
                 .items_center()
                 .justify_center()
                 .h_full()
+                .when(fill, |segment| segment.flex_1().min_w_0())
                 .px(density.padding_x())
                 // Inside the outline's 1 px border and 1 px inset.
                 .rounded(radius::CONTROL - px(1.))
@@ -219,7 +231,13 @@ impl SegmentedControl {
                         segment.on_click(move |_, window, cx| on_change(&ix, window, cx))
                     },
                 )
-                .child(label);
+                .map(|segment| {
+                    if fill {
+                        segment.child(div().min_w_0().truncate().child(label))
+                    } else {
+                        segment.child(label)
+                    }
+                });
             Control::new(segment, disabled)
         });
         let segments: Vec<_> = segments.collect();
@@ -237,6 +255,7 @@ impl SegmentedControl {
             .relative()
             .flex()
             .flex_none()
+            .when(fill, |control| control.w_full().min_w_0())
             .items_center()
             .gap(px(1.))
             .h(height)

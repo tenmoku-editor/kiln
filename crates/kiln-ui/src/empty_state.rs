@@ -9,14 +9,14 @@ use gpui::{
     svg,
 };
 
-use crate::{ActiveTheme as _, Icon, TextRole, UI_BODY, UI_HEADING};
+use crate::{ActiveTheme as _, Icon, LabelColors, UI_BODY, UI_HEADING};
 
 /// The icon's size.
 const ICON_SIZE: Pixels = px(24.);
 
 /// A centred block filling its parent: an icon, a heading, a hint and any
-/// actions, top to bottom, each optional. The icon and hint are in
-/// `text.muted`, the hint in [`UI_BODY`]; the heading is in [`UI_HEADING`]
+/// actions, top to bottom, each optional. The icon uses muted ink and the
+/// hint uses secondary ink in [`UI_BODY`]. The heading is in [`UI_HEADING`]
 /// and `text.primary`.
 ///
 /// ```ignore
@@ -78,17 +78,12 @@ impl EmptyState {
 
     /// The heading's element.
     pub(crate) fn heading_element(heading: SharedString, cx: &App) -> Div {
-        text(UI_HEADING)
+        UI_HEADING
+            .apply(div(), cx)
             .debug_selector(|| "empty-state-heading".into())
-            .font_weight(gpui::FontWeight(UI_HEADING.weight as f32))
             .text_color(cx.theme().colors.text.primary)
             .child(heading)
     }
-}
-
-/// A `div` set in `role`'s size and line height.
-fn text(role: TextRole) -> Div {
-    div().text_size(role.size).line_height(role.line_height)
 }
 
 impl RenderOnce for EmptyState {
@@ -124,9 +119,10 @@ impl RenderOnce for EmptyState {
             })
             .when_some(self.hint, |block, hint| {
                 block.child(
-                    text(UI_BODY)
+                    UI_BODY
+                        .apply(div(), cx)
                         .debug_selector(|| "empty-state-hint".into())
-                        .text_color(muted)
+                        .text_color(LabelColors::active(cx).secondary)
                         .child(hint),
                 )
             })

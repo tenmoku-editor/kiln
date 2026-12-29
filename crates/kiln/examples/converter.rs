@@ -2,7 +2,11 @@
 //! A single-window utility using a custom root, with no workspace or app settings.
 use kiln::{
     gpui::{prelude::*, *},
-    ui::{SegmentedControl, TextField, TextFieldEvent, ui_theme},
+    l10n::Text,
+    ui::{
+        ActiveTheme as _, LabelColors, PAGE_TITLE, SECTION_HEADING, SegmentedControl, TextField,
+        TextFieldEvent, UI_LABEL, radius, space,
+    },
 };
 
 fn convert(input: &str, reverse: bool) -> Option<String> {
@@ -26,35 +30,53 @@ struct Converter {
     reverse: bool,
 }
 
+const INVALID: &str = "Enter a finite number";
+
+impl Converter {
+    fn validate(&self, cx: &mut Context<Self>) {
+        self.field.update(cx, |field, cx| {
+            let input = field.value().trim();
+            let invalid = !input.is_empty() && convert(input, self.reverse).is_none();
+            field.set_error(invalid.then(|| Text::verbatim(INVALID)), cx);
+        });
+        cx.notify();
+    }
+}
+
 impl Render for Converter {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = ui_theme(cx);
-        let value = self.field.read(cx).value();
-        let result = convert(value, self.reverse);
-        let color = if value.trim().is_empty() {
-            theme.muted_text
-        } else if result.is_none() {
-            theme.error_text
+        let colors = cx.theme().colors;
+        let labels = LabelColors::active(cx);
+        let input = self.field.read(cx).value().trim();
+        let result = convert(input, self.reverse);
+        let surface = if result.is_some() {
+            colors.surface.panel
         } else {
-            theme.text
+            colors.surface.background
         };
-        let output = result.unwrap_or_else(|| {
-            if value.trim().is_empty() {
-                "Enter a temperature"
-            } else {
-                "Check the number"
-            }
-            .to_owned()
-        });
+        let (output, ink, role) = match result {
+            Some(result) => (result, colors.text.primary, PAGE_TITLE),
+            None if input.is_empty() => (
+                "Enter a temperature".into(),
+                labels.secondary,
+                SECTION_HEADING,
+            ),
+            None => (INVALID.into(), labels.error, SECTION_HEADING),
+        };
+        let unit = if self.reverse {
+            "Fahrenheit (°F)"
+        } else {
+            "Celsius (°C)"
+        };
         div()
             .size_full()
-            .bg(theme.background)
-            .text_color(theme.text)
+            .bg(colors.surface.background)
+            .text_color(colors.text.primary)
             .flex()
             .flex_col()
             .justify_center()
-            .p_6()
-            .gap_3()
+            .p(space::S24)
+            .gap(space::S12)
             .on_key_down(|event, window, cx| {
                 if event.keystroke.key == "tab" {
                     if event.keystroke.modifiers.shift {
@@ -65,18 +87,38 @@ impl Render for Converter {
                     cx.stop_propagation();
                 }
             })
-            .child(div().text_lg().child("Temperature"))
+            .child(SECTION_HEADING.apply(div(), cx).child("Temperature"))
             .child(
                 SegmentedControl::new("direction", "Conversion direction")
-                    .segments(["°C to °F", "°F to °C"])
+                    .segments(["Celsius to Fahrenheit", "Fahrenheit to Celsius"])
+                    .fill()
                     .selected(usize::from(self.reverse))
                     .on_change(cx.listener(|this, ix: &usize, _, cx| {
                         this.reverse = *ix == 1;
-                        cx.notify();
+                        this.validate(cx);
                     })),
             )
+            .child(
+                UI_LABEL
+                    .apply(div(), cx)
+                    .text_color(labels.secondary)
+                    .child(unit),
+            )
             .child(self.field.clone())
-            .child(div().text_color(color).text_2xl().child(output))
+            .child(
+                role.apply(div(), cx)
+                    .id("result")
+                    .role(Role::Status)
+                    .aria_label(output.clone())
+                    .text_color(ink)
+                    .bg(surface)
+                    .rounded(radius::MENU)
+                    .h(px(56.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(output),
+            )
     }
 }
 
@@ -94,8 +136,12 @@ fn main() {
                         .tab_stop(true)
                         .text("20")
                 });
-                cx.subscribe(&field, |_, _, _: &TextFieldEvent, cx| cx.notify())
-                    .detach();
+                cx.subscribe(&field, |this: &mut Converter, _, event, cx| {
+                    if *event == TextFieldEvent::Changed {
+                        this.validate(cx);
+                    }
+                })
+                .detach();
                 window.focus(&field.focus_handle(cx), cx);
                 Converter {
                     field,

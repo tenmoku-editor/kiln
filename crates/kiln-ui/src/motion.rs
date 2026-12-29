@@ -56,21 +56,29 @@ struct Motion(bool);
 
 impl Global for Motion {}
 
-/// Turns tweens' motion on or off, over the default: on, except with the
-/// `test-support` feature (see the module docs). For tests.
+/// Set the app's motion preference for tweens and loading icons.
+/// GPUI's App::reduce_motion flag always takes priority.
 pub fn set_motion(on: bool, cx: &mut App) {
-    cx.set_global(Motion(on));
-    cx.refresh_windows();
+    if cx
+        .try_global::<Motion>()
+        .is_none_or(|motion| motion.0 != on)
+    {
+        cx.set_global(Motion(on));
+        cx.refresh_windows();
+    }
+}
+
+/// Whether custom surfaces should animate. Capture mode also freezes motion.
+pub fn motion_enabled(cx: &App) -> bool {
+    !cx.reduce_motion()
+        && !cx.try_global::<SettleMotion>().is_some_and(|s| s.0)
+        && cx.try_global::<Motion>().is_none_or(|m| m.0)
 }
 
 /// Whether every tween draws at its end.
 fn settled(cx: &App) -> bool {
-    let on = cx
-        .try_global::<Motion>()
-        .map_or(!cfg!(any(test, feature = "test-support")), |motion| {
-            motion.0
-        });
-    !on || cx.reduce_motion() || cx.try_global::<SettleMotion>().is_some_and(|s| s.0)
+    !motion_enabled(cx)
+        || (cfg!(any(test, feature = "test-support")) && cx.try_global::<Motion>().is_none())
 }
 
 /// A value on its way from one number to another along

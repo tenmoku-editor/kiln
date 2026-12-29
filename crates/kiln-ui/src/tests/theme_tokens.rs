@@ -937,3 +937,33 @@ fn readable_custom_labels_keep_their_exact_ink_and_legacy_tokens(cx: &mut TestAp
         assert_eq!(cx.theme().colors.text.muted, original.muted_text);
     });
 }
+
+#[gpui::test]
+fn role_families_follow_live_preferences_across_legacy_theme_changes(cx: &mut TestAppContext) {
+    use crate::{FontFamilies, PAGE_TITLE, UI_BODY, set_font_families};
+    use gpui::Styled as _;
+    cx.update(|cx| {
+        let families = FontFamilies {
+            ui: "Sans".into(),
+            title: "Serif".into(),
+            code: None,
+        };
+        set_font_families(cx, families.clone());
+        set_theme(cx, theme("[ui]"));
+        assert_eq!(
+            PAGE_TITLE.apply(div(), cx).style().text.font_family,
+            Some(families.title)
+        );
+        let mut body = UI_BODY.apply(div(), cx).font_family("Override");
+        assert_eq!(body.style().text.font_family, Some("Override".into()));
+        assert_eq!(
+            UI_BODY.apply(div(), cx).style().text.font_family,
+            Some(families.ui)
+        );
+        set_font_families(cx, FontFamilies::default());
+        assert_eq!(
+            UI_BODY.apply(div(), cx).style().text.font_family,
+            Some(FontFamilies::default().ui)
+        );
+    });
+}

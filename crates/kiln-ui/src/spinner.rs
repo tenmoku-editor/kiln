@@ -11,7 +11,7 @@
 //! isn't. A window's spinners ask for at most 60 frames a second between
 //! them, whatever its display's rate ([`FRAME_PERIOD`]): a frame redraws the
 //! window, which at 120 a second took over a third of a core. With reduced
-//! motion (`App::reduce_motion`) it stands still and asks for none.
+//! motion (see [`crate::motion_enabled`]) it stands still and asks for none.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -192,7 +192,7 @@ impl Element for Spinner {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let still = cx.reduce_motion();
+        let still = !crate::motion_enabled(cx);
         let angle = if still {
             0.
         } else {

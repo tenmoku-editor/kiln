@@ -90,7 +90,7 @@ pub use list::{List, ListDelegate, ListEvent, ListRow, OwnedRows, RowState, Rows
 pub use menu_bar::{MENU_BAR_HEIGHT, MenuEntry, MenuPanel, MenuStrip};
 pub use motion::{
     KEPT_TWEEN_FRAMES, MOTION_BASE, MOTION_FAST, MOTION_MAX, Tween, TweenFrame, TweenFrames,
-    TweenSample, ease_out_cubic, set_motion, take_tween_frames,
+    TweenSample, ease_out_cubic, motion_enabled, set_motion, take_tween_frames,
 };
 pub use nav::{NavKey, nav_key, page_rows, step_wrapping};
 pub use palette::{PALETTE_WIDTH, PaletteFrame};
@@ -103,7 +103,7 @@ pub use roles::{
     BOTTOM_PANEL_DEFAULT, CODE, CODE_SMALL, ControlDensity, FOCUS_RING, FamilySlot, FieldColors,
     FloatSurface, FocusRing, FontFamilies, PAGE_TITLE, SECTION_HEADING, SHADOW_FLOAT, Shadow,
     TextRole, UI_BODY, UI_HEADING, UI_LABEL, UI_SMALL, control_density, float_shadow, glyph,
-    height, radius, set_control_density, space, width,
+    height, radius, set_control_density, set_font_families, space, width,
 };
 pub use scroll_area::{SCROLLBAR_WIDTH, ScrollArea};
 pub use scrubber::{SCRUBBER_HEIGHT, Scrubber, ScrubberMark, ScrubberStyle};

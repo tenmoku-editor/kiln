@@ -426,3 +426,45 @@ fn a_named_badge_is_a_status_and_an_unnamed_one_only_drawn(cx: &mut TestAppConte
         assert!(Badge::dot().status(cx).is_none(), "unnamed: no node");
     });
 }
+
+#[gpui::test]
+fn filled_segments_fit_localized_labels_and_keep_the_full_names(cx: &mut TestAppContext) {
+    const LABELS: [&str; 2] = [
+        "Temperatur in Grad Celsius umrechnen",
+        "Température en degrés Fahrenheit",
+    ];
+    struct Units;
+    impl Render for Units {
+        fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let (group, nodes) = SegmentedControl::new("degrees", "Unité")
+                .segments(LABELS)
+                .fill()
+                .selected(1)
+                .element_with_segments(window, cx);
+            for (index, node) in nodes.iter().enumerate() {
+                assert_eq!(node.label(), Some(LABELS[index]));
+                assert_eq!(node.toggled(), Some(Toggled::from(index == 1)));
+            }
+            div().w(px(201.)).child(group)
+        }
+    }
+    let (_, cx) = cx.add_window_view(|_, _| Units);
+    for density in [
+        crate::ControlDensity::Comfortable,
+        crate::ControlDensity::Compact,
+    ] {
+        cx.update(|_, cx| crate::set_control_density(cx, density));
+        cx.run_until_parked();
+        let group = cx.debug_bounds("segmented:degrees").unwrap();
+        assert_eq!(group.size.width, px(201.));
+        assert_eq!(group.size.height, density.height());
+        for selector in [
+            "segment:Temperatur in Grad Celsius umrechnen",
+            "segment:Température en degrés Fahrenheit",
+        ] {
+            let segment = cx.debug_bounds(selector).unwrap();
+            assert_eq!(segment.size.width, px(98.));
+            assert!(segment.right() < group.right());
+        }
+    }
+}
