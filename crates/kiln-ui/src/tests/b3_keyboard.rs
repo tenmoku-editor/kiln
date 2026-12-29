@@ -381,6 +381,17 @@ fn a_segmented_control_moves_with_the_arrow_keys_and_reports_its_checked_segment
         cx.debug_bounds("focus-ring").is_some(),
         "focused from the keyboard"
     );
+    cx.update(|_, cx| crate::set_control_density(cx, crate::ControlDensity::Compact));
+    cx.run_until_parked();
+    assert_eq!(
+        cx.debug_bounds("segmented:scope").unwrap().size.height,
+        px(22.)
+    );
+    assert!(cx.debug_bounds("focus-ring").is_some());
+    assert_eq!(
+        checked(&view, cx),
+        [radio(true), radio(false), radio(false)]
+    );
     cx.simulate_keystrokes("right");
     assert_eq!(view.read_with(cx, |view, _| view.scope), 1);
     assert_eq!(

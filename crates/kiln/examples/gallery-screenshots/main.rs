@@ -12,7 +12,9 @@
 //! ```
 //!
 //! `render` draws any page (`controls`, `text`, `lists`, …) in the theme
-//! `KILN_GALLERY_THEME` names, dark unless it's `light`.
+//! `KILN_GALLERY_THEME` names, dark unless it's `light`. Set
+//! `KILN_GALLERY_DENSITY=compact` for the compact layout. To use a custom
+//! palette, set `KILN_GALLERY_THEME_FILE` to the path of a Kiln theme.
 //!
 //! The goldens are drawn by Metal on macOS, and only macOS compares with
 //! them: elsewhere the comparison says so and exits cleanly. `render`
@@ -110,6 +112,13 @@ fn capture(
             window.focus(&focus, cx);
         })?;
     }
+    if let Ok(view) = page_view.clone().downcast::<pages::TextPage>() {
+        let field = view.read_with(cx, |page, _| page.percent_field().clone());
+        settle.observe(&field, cx);
+        cx.update_window(window.into(), |_, window, cx| {
+            window.focus(&field.focus_handle(cx), cx);
+        })?;
+    }
     if let Ok(view) = page_view.downcast::<ListsPage>() {
         settle.observe(&view, cx);
     }
@@ -146,10 +155,32 @@ fn render(cx: &mut OffscreenApp, args: &[String]) -> Result<()> {
             let names: Vec<_> = Page::ALL.iter().copied().map(page_name).collect();
             format!("no page {name:?}; the pages are {}", names.join(", "))
         })?;
-    let mode = match std::env::var("KILN_GALLERY_THEME").as_deref() {
-        Ok("light") => ThemeMode::Light,
-        _ => ThemeMode::Dark,
+    let mode = if let Some(path) = std::env::var_os("KILN_GALLERY_THEME_FILE") {
+        use kiln::{
+            core::theme::ThemeFile,
+            ui::{Appearance, Theme, ThemeData, set_themes},
+        };
+        let path = std::path::Path::new(&path);
+        let (file, diagnostics) = ThemeFile::parse(path, &std::fs::read_to_string(path)?, &[]);
+        if !diagnostics.is_empty() {
+            return Err(format!("invalid gallery theme: {diagnostics:?}").into());
+        }
+        let theme = Theme::new(ThemeData::from_file(&file.ok_or("missing gallery theme")?));
+        let (mode, dark, light) = match theme.appearance {
+            Appearance::Dark => (ThemeMode::Dark, theme, Theme::light()),
+            Appearance::Light => (ThemeMode::Light, Theme::dark(), theme),
+        };
+        cx.update_app(|cx| set_themes(cx, mode, dark, light));
+        mode
+    } else {
+        match std::env::var("KILN_GALLERY_THEME").as_deref() {
+            Ok("light") => ThemeMode::Light,
+            _ => ThemeMode::Dark,
+        }
     };
+    if std::env::var("KILN_GALLERY_DENSITY").as_deref() == Ok("compact") {
+        cx.update_app(|cx| kiln::ui::set_control_density(cx, kiln::ui::ControlDensity::Compact));
+    }
     capture(cx, page, mode, size)?.save(out)?;
     println!("wrote {out}");
     Ok(())

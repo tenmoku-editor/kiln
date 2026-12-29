@@ -40,7 +40,10 @@ use kiln_core::{Motion, TextEdit};
 use unicode_segmentation::UnicodeSegmentation as _;
 
 use crate::clipboard::{self, Origin, OriginKind};
-use crate::{ActiveTheme as _, focus_ring, height, radius, text_input::A11yLine};
+use crate::{
+    ActiveTheme as _, ControlDensity, FieldColors, UI_BODY, control_density, focus_ring, radius,
+    text_input::A11yLine,
+};
 
 actions!(
     text_field,
@@ -107,6 +110,8 @@ pub struct TextField {
     name: Option<SharedString>,
     /// Whether each grapheme shows as [`MASK`], and copy and cut do nothing.
     masked: bool,
+    density: Option<ControlDensity>,
+    error: Option<Text>,
     /// The text's size.
     font_size: Pixels,
     focus: FocusHandle,
@@ -150,7 +155,9 @@ impl TextField {
             placeholder: Text::default(),
             name: None,
             masked: false,
-            font_size: px(13.),
+            density: None,
+            error: None,
+            font_size: UI_BODY.size,
             focus,
             scroll_x: px(0.),
             last_line: None,
@@ -338,6 +345,30 @@ impl TextField {
             bindings.push(KeyBinding::new("ctrl-y", Redo, cx));
         }
         bindings
+    }
+
+    /// Override the app density without changing text size or editing state.
+    pub fn density(mut self, density: ControlDensity) -> Self {
+        self.density = Some(density);
+        self
+    }
+
+    /// Change the override on a mounted field. Pass `None` to follow the app.
+    pub fn set_density(&mut self, density: Option<ControlDensity>, cx: &mut Context<Self>) {
+        if self.density != density {
+            self.density = density;
+            cx.notify();
+        }
+    }
+
+    /// Mark the field's border and describe the error to assistive technology.
+    /// The host validates the value and shows the same message alongside the field.
+    /// Use a value-free message for a masked field. Pass `None` to clear it.
+    pub fn set_error(&mut self, message: Option<Text>, cx: &mut Context<Self>) {
+        if self.error != message {
+            self.error = message;
+            cx.notify();
+        }
     }
 
     /// The text's size, 13 pixels unless set.
@@ -684,12 +715,25 @@ impl EntityInputHandler for TextField {
 impl Render for TextField {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let colors = cx.theme().colors;
+        let ink = FieldColors::resolve(&colors, self.error.is_some());
+        let density = self.density.unwrap_or_else(|| control_density(cx));
         let focused = self.focus.is_focused(window);
         let name = self
             .name
             .clone()
             .unwrap_or_else(|| self.placeholder.resolve());
-        let node = crate::node(div().id("text-field"), window, cx, self.a11y_role(), name);
+        let state = crate::States {
+            description: self.error.as_ref().map(Text::resolve),
+            ..Default::default()
+        };
+        let node = crate::node_with(
+            div().id("text-field"),
+            window,
+            cx,
+            self.a11y_role(),
+            name,
+            state,
+        );
         let node = match window.is_a11y_active() {
             true => {
                 let weak = cx.entity().downgrade();
@@ -700,7 +744,8 @@ impl Render for TextField {
             }
             false => node,
         };
-        node.key_context(Self::KEY_CONTEXT)
+        node.debug_selector(|| "text-field".into())
+            .key_context(Self::KEY_CONTEXT)
             .track_focus(&self.focus)
             .cursor(CursorStyle::IBeam)
             .on_action(cx.listener(Self::backspace))
@@ -745,22 +790,22 @@ impl Render for TextField {
             .flex()
             .items_center()
             .w_full()
-            .h(height::CONTROL)
-            .px_2()
+            .h(density.height())
+            .px(density.field_padding_x())
             .rounded(radius::CONTROL)
             .border_1()
-            .border_color(colors.border.control)
-            .bg(colors.surface.background)
+            .border_color(ink.border)
+            .bg(ink.background)
             .text_size(self.font_size)
-            .line_height(px(18.))
-            .text_color(colors.tab.active_text)
+            .line_height(UI_BODY.line_height)
+            .text_color(ink.text)
             // The line clips itself to its bounds, so the field doesn't
             // clip, which would cut off its focus ring.
             .child(TextLine {
                 field: cx.entity(),
-                placeholder_color: colors.text.muted,
-                selection_color: colors.list.row_selected,
-                caret_color: colors.tab.active_text,
+                placeholder_color: ink.placeholder,
+                selection_color: ink.selection,
+                caret_color: ink.text,
             })
             .when(focused, |field| {
                 field.child(

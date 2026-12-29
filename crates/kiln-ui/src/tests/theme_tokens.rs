@@ -768,3 +768,76 @@ fn live_density_preserves_button_content_and_local_overrides(cx: &mut TestAppCon
     cx.run_until_parked();
     assert_eq!(cx.debug_bounds("default").unwrap().size, initial);
 }
+
+#[gpui::test]
+fn field_roles_follow_the_resolved_legacy_and_high_contrast_palette(cx: &mut TestAppContext) {
+    use crate::FieldColors;
+    let old = theme(
+        r##"
+        [ui]
+        error_text = "#c99922"
+        row_selected = "#454545"
+    "##,
+    );
+    cx.update(|cx| {
+        set_theme(cx, old);
+        for contrast in [Contrast::Normal, Contrast::High] {
+            GlobalTheme::set_contrast(cx, contrast);
+            let c = &cx.theme().colors;
+            let ordinary = FieldColors::resolve(c, false);
+            let invalid = FieldColors::resolve(c, true);
+            assert_eq!(ordinary.background, c.surface.background);
+            assert_eq!(ordinary.border, c.border.control);
+            assert_eq!(ordinary.placeholder, c.text.muted);
+            assert_eq!(ordinary.selection, c.list.row_selected);
+            assert_eq!(ordinary.text, c.tab.active_text);
+            assert_eq!(
+                invalid,
+                FieldColors {
+                    border: c.status.error,
+                    ..ordinary
+                }
+            );
+            if contrast == Contrast::Normal {
+                assert_eq!(invalid.border, hsla(Color::rgb(0xc99922)));
+                assert_eq!(ordinary.selection, hsla(Color::rgb(0x454545)));
+            }
+        }
+    });
+}
+
+#[gpui::test]
+fn segmented_density_respects_local_overrides_and_explicit_sizes(cx: &mut TestAppContext) {
+    use crate::{ButtonSize, ControlDensity, SegmentedControl, set_control_density};
+    use gpui::{Styled as _, px};
+
+    struct Choices;
+    impl Render for Choices {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let group =
+                |id: &'static str| SegmentedControl::new(id, "View").segments(["Day", "Week"]);
+            div()
+                .flex()
+                .flex_col()
+                .items_start()
+                .child(group("live"))
+                .child(group("local").density(ControlDensity::Comfortable))
+                .child(group("fixed").size(ButtonSize::Medium))
+        }
+    }
+
+    let (_, cx) = cx.add_window_view(|_, _| Choices);
+    cx.run_until_parked();
+    let initial = cx.debug_bounds("segmented:live").unwrap().size;
+    assert_eq!(initial.height, px(26.));
+    cx.update(|_, cx| set_control_density(cx, ControlDensity::Compact));
+    cx.run_until_parked();
+    let compact = cx.debug_bounds("segmented:live").unwrap().size;
+    assert_eq!(compact.height, px(22.));
+    assert!(compact.width < initial.width);
+    assert_eq!(cx.debug_bounds("segmented:local").unwrap().size, initial);
+    assert_eq!(
+        cx.debug_bounds("segmented:fixed").unwrap().size.height,
+        px(26.)
+    );
+}

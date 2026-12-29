@@ -95,7 +95,7 @@ impl Global for FontFamilies {}
 const SYSTEM_UI_FONT: &str = ".SystemUIFont";
 
 /// The space around control content. Density leaves text, icons and the
-/// window's scale alone. Controls opt in individually, starting with [`crate::Button`].
+/// window's scale alone. Buttons, segments and single-line fields opt in.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ControlDensity {
     /// Existing Kiln geometry.
@@ -114,11 +114,49 @@ impl ControlDensity {
         }
     }
 
+    /// Insets for editable text, leaving more room for a value than a button label.
+    pub fn field_padding_x(self) -> Rems {
+        match self {
+            Self::Comfortable => rems(0.5),
+            Self::Compact => rems(0.375),
+        }
+    }
+
     /// Padding on each side of a label, in the window's rem units.
     pub fn padding_x(self) -> Rems {
         match self {
             Self::Comfortable => rems(0.75),
             Self::Compact => rems(0.5),
+        }
+    }
+}
+
+/// Editable surface, ink and selection roles for single-line fields.
+/// Resolve from the active palette on each render to follow theme and contrast
+/// changes. Existing themes can customize field ink through `tab.active_text`
+/// and selection through `list.row_selected`, as before.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FieldColors {
+    pub background: Hsla,
+    pub border: Hsla,
+    pub text: Hsla,
+    pub placeholder: Hsla,
+    pub selection: Hsla,
+}
+
+impl FieldColors {
+    /// A validation error changes the edge. Focus remains independently visible.
+    pub fn resolve(colors: &Tokens<Hsla>, invalid: bool) -> Self {
+        Self {
+            background: colors.surface.background,
+            border: if invalid {
+                colors.status.error
+            } else {
+                colors.border.control
+            },
+            text: colors.tab.active_text,
+            placeholder: colors.text.muted,
+            selection: colors.list.row_selected,
         }
     }
 }

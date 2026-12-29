@@ -12,7 +12,7 @@ use gpui::{
 };
 
 use crate::{
-    ActiveTheme as _, ButtonSize, Tokens,
+    ActiveTheme as _, ButtonSize, ControlDensity, Tokens, control_density,
     controls::{Control, DISABLED_OPACITY, key_focus, with_key_focus},
     radius,
 };
@@ -47,7 +47,8 @@ pub struct SegmentedControl {
     name: SharedString,
     segments: Vec<SharedString>,
     selected: usize,
-    size: ButtonSize,
+    size: Option<ButtonSize>,
+    density: Option<ControlDensity>,
     disabled: bool,
     on_change: Option<ChangeHandler>,
 }
@@ -70,7 +71,8 @@ impl SegmentedControl {
             name: name.into(),
             segments: Vec::new(),
             selected: 0,
-            size: ButtonSize::Medium,
+            size: None,
+            density: None,
             disabled: false,
             on_change: None,
         }
@@ -94,9 +96,15 @@ impl SegmentedControl {
         self
     }
 
-    /// Its height, as a button's: 26 px, or 22 px small.
+    /// Override the app density for this group of segments.
+    pub fn density(mut self, density: ControlDensity) -> Self {
+        self.density = Some(density);
+        self
+    }
+
+    /// Fix height and text size. Horizontal padding still follows density.
     pub fn size(mut self, size: ButtonSize) -> Self {
-        self.size = size;
+        self.size = Some(size);
         self
     }
 
@@ -165,6 +173,10 @@ impl SegmentedControl {
             &mut Vec<gpui::accesskit::Node>,
         >,
     ) -> Control {
+        let density = self.density.unwrap_or_else(|| control_density(cx));
+        let height = self
+            .size
+            .map_or_else(|| density.height(), ButtonSize::height);
         let c = cx.theme().colors;
         let hover = c.state.hover;
         let disabled = self.disabled;
@@ -186,7 +198,7 @@ impl SegmentedControl {
                 .items_center()
                 .justify_center()
                 .h_full()
-                .px_3()
+                .px(density.padding_x())
                 // Inside the outline's 1 px border and 1 px inset.
                 .rounded(radius::CONTROL - px(1.))
                 .text_color(text)
@@ -222,12 +234,12 @@ impl SegmentedControl {
             .flex_none()
             .items_center()
             .gap(px(1.))
-            .h(self.size.height())
+            .h(height)
             .p(px(1.))
             .rounded(radius::CONTROL)
             .border_1()
             .border_color(c.border.control)
-            .text_size(self.size.text())
+            .text_size(self.size.unwrap_or_default().text())
             .when(disabled, |control| control.opacity(DISABLED_OPACITY))
             .when_some(on_change, |control, on_change| {
                 control.on_key_down(move |event: &KeyDownEvent, window, cx| {

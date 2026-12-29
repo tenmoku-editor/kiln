@@ -1,0 +1,28 @@
+# An application palette for the Gallery's control comparison.
+kiln_theme = 1
+name = "Tide"
+appearance = "dark"
+
+[surface]
+background = "#13252b"
+panel = "#0e1c22"
+raised = "#1a3339"
+chrome = "#0e1c22"
+
+[text]
+primary = "#ebf5f4"
+muted = "#a4bdbd"
+on_accent = "#0b2826"
+
+[border]
+default = "#476069"
+control = "#5d7980"
+
+[accent]
+base = "#74d9c5"
+
+[state]
+selected_inactive = "#2b5157"
+
+[status]
+error = "#ff9687"

@@ -100,10 +100,10 @@ pub use popup_menu::{
 };
 pub use prompt::{PROMPT_WIDTH, Prompt, prompt_renderer};
 pub use roles::{
-    BOTTOM_PANEL_DEFAULT, CODE, CODE_SMALL, ControlDensity, FOCUS_RING, FamilySlot, FloatSurface,
-    FocusRing, FontFamilies, PAGE_TITLE, SECTION_HEADING, SHADOW_FLOAT, Shadow, TextRole, UI_BODY,
-    UI_HEADING, UI_LABEL, UI_SMALL, control_density, float_shadow, glyph, height, radius,
-    set_control_density, space, width,
+    BOTTOM_PANEL_DEFAULT, CODE, CODE_SMALL, ControlDensity, FOCUS_RING, FamilySlot, FieldColors,
+    FloatSurface, FocusRing, FontFamilies, PAGE_TITLE, SECTION_HEADING, SHADOW_FLOAT, Shadow,
+    TextRole, UI_BODY, UI_HEADING, UI_LABEL, UI_SMALL, control_density, float_shadow, glyph,
+    height, radius, set_control_density, space, width,
 };
 pub use scroll_area::{SCROLLBAR_WIDTH, ScrollArea};
 pub use scrubber::{SCRUBBER_HEIGHT, Scrubber, ScrubberMark, ScrubberStyle};

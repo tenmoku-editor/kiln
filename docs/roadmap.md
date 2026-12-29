@@ -16,7 +16,7 @@ This plan serves the [product vision](vision.md) under the [architecture and ext
 
 ## K1 · Give applications a coherent visual foundation
 
-**K1.1 started.** [Live density and migration checks](k1.md) cover the first control, `Button`. The rest of the theme roles, broader control adoption, Gallery comparisons and converter update remain open.
+**K1.1 and K1.2 in progress.** [Live density, field validation and Gallery comparisons](k1.md) cover buttons, fields and segmented controls in three palettes. Remaining role coverage, menus, overlays, the wider accessibility matrix and converter update remain open.
 
 | Ticket | Requires | Deliverable and exit |
 | --- | --- | --- |

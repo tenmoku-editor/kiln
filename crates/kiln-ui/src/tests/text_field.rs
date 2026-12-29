@@ -545,3 +545,67 @@ fn the_recorder_sees_the_fields_role_and_name(cx: &mut TestAppContext) {
         assert_eq!(node.label, "Find");
     });
 }
+
+#[gpui::test]
+fn live_density_preserves_ime_focus_and_local_override(cx: &mut TestAppContext) {
+    use crate::{ControlDensity, set_control_density};
+
+    let (host, cx) = open("😀", false, cx);
+    let input = field(&host, cx);
+    let initial = point_at(&host, 0, cx);
+    let height = |cx: &mut VisualTestContext| cx.debug_bounds("text-field").unwrap().size.height;
+    assert_eq!(height(cx), px(26.));
+    input.update_in(cx, |field, window, cx| {
+        field.replace_and_mark_text_in_range(None, "ni", Some(2..2), window, cx);
+    });
+    take_events(&host, cx);
+    cx.update(|_, cx| set_control_density(cx, ControlDensity::Compact));
+    cx.run_until_parked();
+    assert_eq!(height(cx), px(22.));
+    assert!(point_at(&host, 0, cx).x < initial.x);
+    assert!(cx.debug_bounds("text-field-focus-ring").is_some());
+    input.update_in(cx, |field, window, cx| {
+        assert_eq!(field.font_size(), px(13.));
+        assert_eq!(field.marked_text_range(window, cx), Some(2..4));
+        field.set_density(Some(ControlDensity::Comfortable), cx);
+    });
+    cx.run_until_parked();
+    assert_eq!(height(cx), px(26.));
+    assert_eq!(point_at(&host, 0, cx), initial);
+    input.update(cx, |field, cx| field.set_density(None, cx));
+    cx.run_until_parked();
+    assert_eq!(height(cx), px(22.));
+    assert!(take_events(&host, cx).is_empty());
+    input.update_in(cx, |field, window, cx| {
+        field.replace_text_in_range(None, "你", window, cx);
+    });
+    assert_eq!(value(&host, cx), "😀你");
+    cx.simulate_keystrokes("ctrl-z");
+    assert_eq!(value(&host, cx), "😀");
+}
+
+#[gpui::test]
+fn field_error_describes_the_problem_without_changing_selection_or_value(cx: &mut TestAppContext) {
+    let (host, cx) = open("old value", false, cx);
+    let input = field(&host, cx);
+    input.update(cx, |field, cx| field.set_selection(0, 3, cx));
+    take_events(&host, cx);
+    for message in [Some("Already in use"), None] {
+        input.update(cx, |field, cx| {
+            field.set_error(message.map(Text::verbatim), cx)
+        });
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            let node = crate::nodes(window, cx)
+                .into_iter()
+                .find(|node| node.id == "text-field".into())
+                .unwrap();
+            assert_eq!(node.label, "Find");
+            assert_eq!(node.states.description.as_deref(), message);
+        });
+        assert!(cx.debug_bounds("text-field-focus-ring").is_some());
+        assert_eq!(selected(&host, cx), "old");
+        assert_eq!(value(&host, cx), "old value");
+        assert!(take_events(&host, cx).is_empty());
+    }
+}

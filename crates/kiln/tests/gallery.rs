@@ -221,3 +221,35 @@ fn keys_still_work_once_the_focused_page_is_hidden(cx: &mut TestAppContext) {
     cx.simulate_keystrokes(&sec("secondary-]"));
     assert_eq!(page(&gallery, cx), Page::Layout);
 }
+
+#[gpui::test]
+fn gallery_density_and_validation_preserve_the_field(cx: &mut TestAppContext) {
+    use kiln::ui::{ControlDensity, control_density};
+    let (gallery, cx) = gallery(cx);
+    run("gallery.next_page", cx);
+    let page = cx
+        .read(|cx| gallery.read(cx).page_view(Page::Text))
+        .downcast::<pages::TextPage>()
+        .unwrap();
+    let field = page.read_with(cx, |page, _| page.percent_field().clone());
+    draw(cx);
+    assert!(cx.debug_bounds("opacity-error").is_some());
+    cx.update(|window, cx| window.focus(&field.focus_handle(cx), cx));
+    cx.simulate_keystrokes(&sec("secondary-a"));
+    cx.simulate_input("45");
+    draw(cx);
+    assert!(cx.debug_bounds("opacity-error").is_none());
+    for (selector, density) in [
+        ("segment:Compact", ControlDensity::Compact),
+        ("segment:Comfortable", ControlDensity::Comfortable),
+    ] {
+        let point = cx.debug_bounds(selector).unwrap().center();
+        cx.simulate_click(point, Modifiers::none());
+        draw(cx);
+        cx.update(|window, cx| {
+            assert_eq!(control_density(cx), density);
+            assert_eq!(field.read(cx).value(), "45");
+            assert!(field.focus_handle(cx).is_focused(window));
+        });
+    }
+}
