@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "windows": [
+    {
+      "id": 19,
+      "saved": 100,
+      "panes": {
+        "tree": {
+          "axis": "horizontal",
+          "ratios": [0.4, 0.6],
+          "members": [
+            {
+              "pane": {
+                "items": [{"kind": "test.note", "document": 0, "state": "left note"}],
+                "active": 0
+              }
+            },
+            {
+              "pane": {
+                "items": [
+                  {"kind": "test.note", "document": 1, "state": "first right note"},
+                  {"kind": "test.note", "document": 2, "state": "second right note"}
+                ],
+                "active": 1
+              }
+            }
+          ]
+        },
+        "active": [1]
+      },
+      "docks": {
+        "left": {
+          "visible": false,
+          "active": "notes.list",
+          "joined": ["notes.list"],
+          "size": 310.0,
+          "side_size": 310.0,
+          "bottom_size": 200.0
+        }
+      }
+    }
+  ]
+}

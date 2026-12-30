@@ -40,13 +40,13 @@ This plan serves the [product vision](vision.md) under the [architecture and ext
 
 ## K3 · Prove composition beyond editors
 
-**K3.1 verified on Linux.** The [drawing and room controller examples](k3-precision.md) share a precision-entry recipe with validation, keyboard steps and cancellable drag preview. Each owns conversion, preview and undo. Keep the recipe in examples pending the K3.4 consumer exercise.
+**K3.1 verified on Linux.** The [drawing and room controller examples](k3-precision.md) share a precision-entry recipe with validation, keyboard steps and cancellable drag preview. Each owns conversion, preview and undo. Keep the recipe in examples following the K3.4 consumer exercise.
 
 **K3.2 verified on Linux.** [Field Observations](k3-data.md) links a 100,000-record list to a pan-and-zoom canvas. Resizing at three scales produced a peak of 43 live handlers. Cancellation, sparse updates and keyboard and pointer focus transfer passed.
 
 **K3.3 verified on Linux.** [Document and map comparison](k3-comparison.md) uses two public views in a split pane. Independent scrolling, focus transfer and relinking passed in both examples.
 
-**K3.4 underway.** The [standalone consumer](k3-consumer.md) built all four examples and passed 11 tests. Recommendations cover each candidate. The matched hand-composition exercise remains open.
+**K3.4 verified on Linux.** The [standalone consumer](k3-consumer.md) built five examples and passed 13 tests. The manual drawing control and shared recipe matched across 14 native interaction states. Keep precision entry and linked navigation as recipes.
 
 | Ticket | Requires | Deliverable and exit |
 | --- | --- | --- |
@@ -58,6 +58,8 @@ This plan serves the [product vision](vision.md) under the [architecture and ext
 **Exit.** The converter, data view and canvas work without editor-specific types. Compare recipes against hand composition with the same keyboard, styling and error requirements. A framework API needs a clear reuse and maintenance benefit.
 
 ## K4 · Qualify and publish a compatible revision
+
+**K4.1 underway.** [Linux qualification](k4-linux.md) covers historical settings, layouts, themes and commands, X11 and nested Wayland. macOS and physical A/V verification remain deferred.
 
 | Ticket | Requires | Deliverable and exit |
 | --- | --- | --- |

@@ -1,0 +1,16 @@
+{
+  "centimetres": 0,
+  "escaped_drag": 0,
+  "escaped_invalid": 0,
+  "fine_steps": 0,
+  "initial": 0,
+  "invalid": 0,
+  "preview": 0,
+  "released": 0,
+  "released_outside": 0,
+  "reset": 0,
+  "stepped": 0,
+  "submitted": 0,
+  "tab_step": 0,
+  "undone": 0
+}

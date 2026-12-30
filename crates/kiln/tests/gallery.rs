@@ -90,6 +90,65 @@ fn keymap_and_menus_load_cleanly_on_every_platform(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn historical_gallery_settings_theme_and_command_ids_still_work(cx: &mut TestAppContext) {
+    // The K0 Gallery tables are copied verbatim from 2bceba9. Tide is the
+    // first application theme used in the K1 Gallery comparison (aff47b0).
+    let dir = tempfile::tempdir().unwrap();
+    let settings_path = dir.path().join("settings.toml");
+    let theme_path = dir.path().join("theme.toml");
+    std::fs::write(
+        &settings_path,
+        include_str!("fixtures/k4/gallery-settings.toml"),
+    )
+    .unwrap();
+    std::fs::write(&theme_path, include_str!("fixtures/k4/tide.toml")).unwrap();
+    let (_, closed) = kiln::platform::config::batch_channel();
+    let config = setup::config()
+        .theme_mode(ThemeMode::Dark)
+        .settings::<settings::GallerySettings>(Some(settings_path), None)
+        .user_theme(theme_path)
+        .keymap(
+            "keymap.toml",
+            include_str!("fixtures/k4/gallery-keymap.toml"),
+        )
+        .menus("menus.toml", include_str!("fixtures/k4/gallery-menus.toml"))
+        .watch_with(closed)
+        .fail_fast(true);
+    cx.update(|cx| {
+        assert!(kiln::init(cx, config).is_empty());
+        assert_eq!(
+            cx.settings::<settings::GallerySettings>().title,
+            "My Gallery"
+        );
+    });
+
+    let (gallery, cx) = cx.add_window_view(Gallery::new);
+    cx.update(|window, cx| window.focus(&gallery.focus_handle(cx), cx));
+    draw(cx);
+    assert_eq!(page(&gallery, cx), Page::Controls);
+    cx.simulate_keystrokes(&sec("secondary-]"));
+    assert_eq!(page(&gallery, cx), Page::Text);
+    cx.simulate_keystrokes(&sec("secondary-["));
+    assert_eq!(page(&gallery, cx), Page::Controls);
+    let check_dark = |cx: &mut VisualTestContext| {
+        cx.read(|cx| {
+            assert_eq!(cx.theme().appearance, Appearance::Dark);
+            let palette = &cx.theme().data().tokens;
+            assert_eq!(
+                palette.get("surface.background").unwrap().to_string(),
+                "#13252b"
+            );
+            assert_eq!(palette.get("accent.base").unwrap().to_string(), "#74d9c5");
+        });
+    };
+    check_dark(cx);
+    run("gallery.toggle_theme", cx);
+    assert_eq!(cx.read(|cx| cx.theme().appearance), Appearance::Light);
+    run("gallery.toggle_theme", cx);
+    check_dark(cx);
+}
+
+#[gpui::test]
 fn page_commands_move_through_the_pages_and_wrap(cx: &mut TestAppContext) {
     let (gallery, cx) = gallery(cx);
     assert_eq!(page(&gallery, cx), Page::Controls);

@@ -30,6 +30,7 @@ use kiln::{
     shell::{
         Direction, DockItem, DockPosition, DockView as _, ItemPane, PaneItem, PaneView as _,
         PanelId, StatusItem, StatusSide, Workspace, command_palette::COMMAND_PALETTE,
+        layout::LayoutStore,
     },
     ui::{Appearance, Icon, system_appearance_changed},
 };
@@ -420,6 +421,60 @@ fn the_layout_is_saved_and_the_next_start_restores_it(
     );
     first.quit();
     second.quit();
+}
+
+#[gpui::test]
+fn startup_restores_a_historical_v1_layout(cx: &mut TestAppContext) {
+    let dir = TempDir::new();
+    let paths = dir.paths();
+    let layouts = dir.layouts();
+    fs::create_dir_all(&layouts).unwrap();
+    let store = LayoutStore::new(layouts, paths.state_dir().unwrap());
+    // The e51ef0a serializers wrote this v1 envelope and workspace shape
+    // before layouts carried root, session and pinned tab fields. Keep
+    // this fixture independent of the current writer.
+    fs::write(store.file(), include_str!("fixtures/k4/workspace-v1.json")).unwrap();
+
+    let (started, workspace, mut window) = open(notes(paths), cx);
+    assert_eq!(started.windows.len(), 1);
+    workspace.read_with(&window, |workspace, _| {
+        let kiln::shell::Member::Axis {
+            axis: kiln::shell::Axis::Horizontal,
+            members,
+        } = workspace.group().root()
+        else {
+            panic!("expected a horizontal split");
+        };
+        assert_eq!(members.ratios(), &[0.4, 0.6]);
+    });
+    let panes = panes(&workspace, &mut window);
+    let [left, right] = panes.as_slice() else {
+        panic!("legacy horizontal split should restore as two panes");
+    };
+    assert_eq!(titles(left, &mut window), ["left note"]);
+    assert_eq!(
+        titles(right, &mut window),
+        ["first right note", "second right note"]
+    );
+    let active = workspace.read_with(&window, |workspace, _| workspace.active_pane().clone());
+    assert_eq!(&active, right);
+    assert_eq!(
+        right.read_with(&window, |pane, _| (
+            pane.pane().active(),
+            pane.pane().pinned_count()
+        )),
+        (Some(1), 0),
+    );
+    assert_eq!(
+        left_dock(&workspace, &mut window),
+        (false, Some(PanelId("notes.list")))
+    );
+    let width = workspace.read_with(&window, |workspace, cx| {
+        let dock = workspace.dock(DockPosition::Left).unwrap().read(cx).dock();
+        dock.current_size()
+    });
+    assert_eq!(width, px(310.));
+    cx.quit();
 }
 
 #[gpui::test]

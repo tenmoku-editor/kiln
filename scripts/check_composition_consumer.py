@@ -20,7 +20,7 @@ def main():
     examples = root / "crates/kiln/examples"
     bins = folder / "src/bin"
     (bins / "support").mkdir(parents=True)
-    for name in ("precision", "temperature", "field_observations", "comparison",
+    for name in ("precision", "precision_manual", "temperature", "field_observations", "comparison",
                  "support/precision_entry"):
         shutil.copyfile(examples / f"{name}.rs", bins / f"{name}.rs")
     for name in ("Cargo.lock", "rust-toolchain.toml"):

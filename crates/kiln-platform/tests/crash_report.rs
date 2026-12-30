@@ -7,7 +7,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
     sync::{
-        Arc, Mutex, PoisonError,
+        Arc, Mutex, PoisonError, RwLock,
         atomic::{AtomicU64, AtomicUsize, Ordering},
     },
     time::Duration,
@@ -57,6 +57,18 @@ struct FindArgs {
 /// One test at a time sets the panic hook and panics.
 static PANICS: Mutex<()> = Mutex::new(());
 
+// Both panic and hang reports take a nonblocking snapshot of the same
+// process-wide command history. A busy snapshot legitimately returns no
+// commands. Give the exact-history assertion exclusive access while letting
+// independent watchdog tests run together.
+static COMMAND_SNAPSHOT: RwLock<()> = RwLock::new(());
+
+fn watchdog_session() -> std::sync::RwLockReadGuard<'static, ()> {
+    COMMAND_SNAPSHOT
+        .read()
+        .unwrap_or_else(PoisonError::into_inner)
+}
+
 /// A panic on a thread writes one report with what the app was and did:
 /// the version, OS and arch, where it was raised, a backtrace and the
 /// commands run, by id only. Its message, formatted at run time with paths
@@ -66,6 +78,9 @@ static PANICS: Mutex<()> = Mutex::new(());
 /// rewrites the report, counted.
 #[gpui::test]
 fn a_panic_writes_a_report(cx: &mut TestAppContext) {
+    let _snapshot = COMMAND_SNAPSHOT
+        .write()
+        .unwrap_or_else(PoisonError::into_inner);
     let _one = PANICS.lock().unwrap_or_else(PoisonError::into_inner);
     cx.update(|cx| {
         commands::init(cx, "Notes");
@@ -365,6 +380,7 @@ fn watchdog(dir: &Path) -> (Arc<TestClock>, Arc<Heartbeat>, HangWatchdog) {
 #[test]
 fn a_stalled_heartbeat_writes_one_hang_report() {
     let dir = folder();
+    let _snapshot = watchdog_session();
     let (clock, heartbeat, mut watchdog) = watchdog(&dir);
 
     clock.advance(400);
@@ -410,6 +426,7 @@ fn a_stalled_heartbeat_writes_one_hang_report() {
 #[test]
 fn a_stall_between_polls_is_still_a_hang() {
     let dir = folder();
+    let _snapshot = watchdog_session();
     let (clock, heartbeat, mut watchdog) = watchdog(&dir);
     watchdog.poll();
     clock.advance(650);
@@ -432,6 +449,7 @@ fn a_stall_between_polls_is_still_a_hang() {
 #[test]
 fn the_first_beat_after_a_hang_ends_it() {
     let dir = folder();
+    let _snapshot = watchdog_session();
     let (clock, heartbeat, mut watchdog) = watchdog(&dir);
     clock.advance(500);
     watchdog.poll();
@@ -458,6 +476,7 @@ fn the_first_beat_after_a_hang_ends_it() {
 #[test]
 fn beats_on_either_side_of_a_look_make_one_hang() {
     let dir = folder();
+    let _snapshot = watchdog_session();
     let (clock, heartbeat, mut watchdog) = watchdog(&dir);
     // Just before: the stall ended, then the look.
     clock.advance(600);
@@ -524,6 +543,7 @@ fn every_stall_gets_its_own_report_however_late() {
         log::set_max_level(log::LevelFilter::Warn);
     }
     let dir = folder();
+    let _snapshot = watchdog_session();
     let (clock, heartbeat, mut watchdog) = watchdog(&dir);
     // Stalls of 7001 ms, 7002 ms and so on, each told apart by its length.
     let mut stalls = 7001..;
@@ -593,6 +613,7 @@ fn every_stall_gets_its_own_report_however_late() {
 #[test]
 fn an_open_hang_ends_at_its_own_stall_behind_a_backlog() {
     let dir = folder();
+    let _snapshot = watchdog_session();
     let (clock, heartbeat, mut watchdog) = watchdog(&dir);
     clock.advance(500);
     watchdog.poll();
@@ -620,6 +641,7 @@ fn an_open_hang_ends_at_its_own_stall_behind_a_backlog() {
 #[test]
 fn an_unwatched_stall_writes_nothing() {
     let dir = folder();
+    let _snapshot = watchdog_session();
     let (clock, heartbeat, mut watchdog) = watchdog(&dir);
     heartbeat.set_watching(false);
     clock.advance(5000);
@@ -632,6 +654,7 @@ fn an_unwatched_stall_writes_nothing() {
 #[test]
 fn an_open_hang_marked_seen_is_updated_where_it_is() {
     let dir = folder();
+    let _snapshot = watchdog_session();
     let (clock, heartbeat, mut watchdog) = watchdog(&dir);
     clock.advance(500);
     watchdog.poll();
@@ -655,6 +678,7 @@ fn an_open_hang_marked_seen_is_updated_where_it_is() {
 #[test]
 fn marking_seen_while_the_watchdog_writes_leaves_one_report() {
     let dir = folder();
+    let _snapshot = watchdog_session();
     let (clock, _heartbeat, mut watchdog) = watchdog(&dir);
     clock.advance(500);
     watchdog.poll();
@@ -714,6 +738,7 @@ fn watched_window<'a>(
 #[gpui::test]
 fn activating_a_window_watches_at_once(cx: &mut TestAppContext) {
     let dir = folder();
+    let _snapshot = watchdog_session();
     let (clock, heartbeat, mut watchdog, cx) = watched_window(&dir, cx);
     assert!(!heartbeat.watching(), "no window is active");
     clock.advance(5000);
@@ -742,6 +767,7 @@ fn activating_a_window_watches_at_once(cx: &mut TestAppContext) {
 #[gpui::test]
 fn keystrokes_and_frames_beat_the_main_thread(cx: &mut TestAppContext) {
     let dir = folder();
+    let _snapshot = watchdog_session();
     let (clock, heartbeat, mut watchdog, cx) = watched_window(&dir, cx);
     cx.update(|window, _| window.activate_window());
     cx.run_until_parked();
@@ -776,6 +802,7 @@ fn twenty_reports_are_kept_and_read_until_seen() {
         fs::write(dir.join(name), "kind = \"panic\"\n").unwrap();
     }
     fs::write(dir.join("notes.txt"), "not a report").unwrap();
+    let _snapshot = watchdog_session();
     let (clock, _heartbeat, mut watchdog) = watchdog(&dir);
     clock.advance(500);
     watchdog.poll();

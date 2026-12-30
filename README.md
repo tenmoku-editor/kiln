@@ -248,7 +248,7 @@ scheduler counters](docs/k2-diagnostics.md) to stderr when the Gallery quits.
 
 Run a [drawing or temperature control](docs/k3-precision.md), explore
 [100,000 observations](docs/k3-data.md) or try [linked documents and maps](docs/k3-comparison.md).
-The [standalone exercise](docs/k3-consumer.md) copies all four binaries into
+The [standalone exercise](docs/k3-consumer.md) copies five example programs into
 a separate workspace where you can change the examples.
 
 ## The host example

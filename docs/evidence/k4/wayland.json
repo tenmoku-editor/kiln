@@ -1,0 +1,62 @@
+[
+  {
+    "event": "select",
+    "selected": 99999,
+    "reading": 163,
+    "revision": 0,
+    "patched_rows": 0,
+    "pan": [
+      0.0,
+      0.0
+    ],
+    "zoom": 1.0
+  },
+  {
+    "event": "focus_map",
+    "selected": 99999,
+    "reading": 163,
+    "revision": 0,
+    "patched_rows": 0,
+    "pan": [
+      0.0,
+      0.0
+    ],
+    "zoom": 1.0
+  },
+  {
+    "event": "transform",
+    "selected": 99999,
+    "reading": 163,
+    "revision": 0,
+    "patched_rows": 0,
+    "pan": [
+      24.0,
+      0.0
+    ],
+    "zoom": 1.0
+  },
+  {
+    "event": "focus_list",
+    "selected": 99999,
+    "reading": 163,
+    "revision": 0,
+    "patched_rows": 0,
+    "pan": [
+      24.0,
+      0.0
+    ],
+    "zoom": 1.0
+  },
+  {
+    "event": "select",
+    "selected": 99998,
+    "reading": 126,
+    "revision": 0,
+    "patched_rows": 0,
+    "pan": [
+      24.0,
+      0.0
+    ],
+    "zoom": 1.0
+  }
+]
