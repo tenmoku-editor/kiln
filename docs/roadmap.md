@@ -68,6 +68,76 @@ This plan serves the [product vision](vision.md) under the [architecture and ext
 | K4.1 | K2.3, K3.4 | Run the baseline suite on the supported Linux and macOS configurations, distinguish X11 and Wayland, and record native input, fonts, menus, accessibility and scaling gaps. Exercise old settings, layouts, custom themes and command IDs. Keep Windows claims limited to verified capabilities. |
 | K4.2 | K4.1 | Publish dependency pins, examples, migration notes, known limitations, results and a rollback revision. A consumer should be able to update via a single revision pin and lockfile change before opting into new UI. Breaking changes require an explicit migration decision. Ship independently verified increments earlier when useful. |
 
+## Phase two · Build distinctive applications quickly
+
+**Planned.** Start with K5 on Linux. K6 design studies and K8 scaffolding can proceed alongside the scheduling work. Keep domain logic in applications and use the [extension policy](architecture.md#from-a-use-case-to-a-framework-api) to decide which patterns warrant public APIs. macOS and physical A/V verification remain deferred.
+
+## K5 · Keep applications responsive under load
+
+Use the [worker pacing and X11 redraw experiments](k4-input.md) as starting points. An application should benefit on a standard desktop. Keep compositor tuning in separate deployment guidance.
+
+| Ticket | Requires | Deliverable and exit |
+| --- | --- | --- |
+| K5.1 | K4.2 | Establish input latency and background throughput budgets for X11 and native Wayland under idle and contended conditions. Repeat fixed and irregular keyboard traces on the converter and add a pointer workload in Field Observations. Record backend, CPU affinity and default compositor settings. Distinguish input dispatch, frame submission, visible pixel changes and physical presentation. |
+| K5.2 | K3.2, K4.2 | Prototype an opt-in service for bounded concurrency, cooperative cancellation, progress and input prioritization. Test queue saturation, rapid replacement, stale results, window closure and held keys. Verify workers keep making progress and the UI thread never waits on a job. |
+| K5.3 | K2.3, K5.1 | Extend live Gallery diagnostics with input latency distributions, queue depth, cancellation and worker throughput. Show unavailable measurements explicitly. Compare instrumentation on and off and preserve the idle baseline. |
+| K5.4 | K5.1–K5.3 | Compare the service with application-owned scheduling in the converter and data view. Publish paired traces, regression checks and an adoption example. Promote only the shared behavior that meets both responsiveness and throughput budgets. |
+
+**Exit.** A standalone consumer can start, replace and cancel work while remaining interactive. Publish costs and fallback behavior for each measured backend. Keep existing scheduling defaults for consumers that opt out.
+
+## K6 · Extend the visual system
+
+| Ticket | Requires | Deliverable and exit |
+| --- | --- | --- |
+| K6.1 | K1.2, K2.2 | Explore materials, elevation, typography and icon treatment in three distinct visual studies. Review light, dark and high-contrast variants at two densities before selecting shared roles. |
+| K6.2 | K6.1 | Implement the selected roles with local overrides and fallbacks for old themes, missing fonts and unsupported effects. Verify text hierarchy, focus visibility, scaling and long labels in a compact utility and a dense workspace. |
+| K6.3 | K5.1, K6.2 | Add interruptible transitions and microinteractions for focus, selection, disclosure and progress. Verify rapid reversal, reduced motion and keyboard parity. Measure frame cost and confirm animation stops at rest. |
+
+**Exit.** Two applications can establish distinct identities through themes and local styling while sharing accessible controls. Publish reviewed captures and measured rendering costs.
+
+## K7 · Compose adaptive workspaces
+
+| Ticket | Requires | Deliverable and exit |
+| --- | --- | --- |
+| K7.1 | K3.3, K6.2 | Exercise adaptive splits, docking and collapsible panels across narrow and wide windows. Preserve selection and keyboard focus during reflow. Restore existing saved layouts and recover from invalid geometry. |
+| K7.2 | K7.1 | Add floating panels and anchored overlays with predictable stacking, dismissal, focus return and keyboard alternatives to dragging. Test clipping, resizing and nested overlays. |
+| K7.3 | K5.4, K7.2 | Detach and reattach a view across windows. Verify command routing, job ownership, close and reopen behavior, and recovery when a saved display is unavailable. |
+
+**Exit.** A host can move between single-window and multi-window layouts without losing state or leaving hidden work running. Small utilities can continue using a custom root.
+
+## K8 · Shorten the path from idea to working app
+
+| Ticket | Requires | Deliverable and exit |
+| --- | --- | --- |
+| K8.1 | K4.2 | Scaffold a small utility and a workspace application in fresh directories. Build both against a pinned Kiln revision outside the repository. Include an accessible action, theme override, test and documented upgrade path. |
+| K8.2 | K2.2, K6.3 | Add live component previews with editable states, theme and density controls, error recovery and links to the corresponding Rust source. Measure edit-to-preview time and verify previews agree with standalone builds. |
+| K8.3 | K5.4, K7.3, K8.1, K8.2 | Expand the searchable Gallery with background jobs, motion and workspace recipes. Repeat the K0 developer exercise from a clean checkout and report setup time, application code, dependencies and workarounds. |
+
+**Exit.** A developer can scaffold an app, find and customize a recipe, then run and test it independently. Record human onboarding time separately from automated build time.
+
+## K9 · Validate Kiln in three unrelated applications
+
+Build these in parallel as independent consumers of the same public revision. Give each its own visual direction and keep application data, workflows and assets outside the framework.
+
+| Ticket | Requires | Deliverable and exit |
+| --- | --- | --- |
+| K9.1 | K8.3 | Build a music player with artwork, motion, queue navigation and custom transport controls. Verify keyboard operation, seeking and progress using a deterministic playback clock. Track physical playback verification separately. |
+| K9.2 | K8.3 | Build an analytics dashboard with linked charts, virtualized tables and responsive panels. Filter and sort a large synthetic dataset during updates. Check cancellation, focus and bounded memory. |
+| K9.3 | K8.3 | Build a personal notebook with a typography-led reading view, search and distraction-free writing. Verify keyboard navigation, draft recovery, theme changes and focus restoration. |
+| K9.4 | K9.1–K9.3 | Compare screenshots, interaction traces, accessibility, idle cost, build time and developer effort. Identify repeated work and document which improvements belong in controls, recipes or application code. |
+
+**Exit.** Each consumer builds independently and completes its primary workflow. Review the three designs together for visual distinction and publish reproducible evidence for each.
+
+## K10 · Prepare a stable release
+
+| Ticket | Requires | Deliverable and exit |
+| --- | --- | --- |
+| K10.1 | K9.4 | Repeat compatibility, performance and accessibility checks across the declared support matrix. Cover keyboard, assistive technology, input methods, fonts and scaling. Report platform gaps and deferrals explicitly. |
+| K10.2 | K9.4 | Define the supported API surface, feature defaults, versioning and deprecation policy. Rehearse upgrades and rollback for all three consumers, including saved state and themes. Document any required migrations. |
+| K10.3 | K10.1, K10.2 | Verify packaging and installation from clean environments for each supported target. Audit dependency licenses and notices. Publish release artifacts, checksums, known limitations and recovery instructions for qualified targets. |
+
+**Exit.** A consumer can install, upgrade and roll back a documented release. Limit support claims to configurations with passing evidence and keep deferred checks visible.
+
 ## Evidence for each increment
 
 Use the [current build instructions](../README.md#building-and-testing) and [CI workflow](../.github/workflows/ci.yml). Start with the affected crate and example, then run the workspace gates before release.
