@@ -1,6 +1,6 @@
 # K4.1 · Linux qualification
 
-The starting revision is `7655fde`. The local K3.4 and K4.1 changes add examples, tests, runners and documentation. The release workloads use the unchanged framework and benchmark sources. The local host runs Ubuntu 26.04 LTS on x86_64, AMD Ryzen 9 5900X. Kiln pins Rust 1.98.1 and gpui-pre 0.3.9. The [CI job](../.github/workflows/ci.yml) targets Ubuntu 24.04 separately.
+**K4.1 complete for the tested Linux host.** [Candidate e36b1b5](k4-release.md) includes the historical compatibility tests and the original release evidence. Benchmark and library code for those traces matches the starting revision 7655fde. The local follow-up adds a shell comparison, native accessibility checks and a separate [worker pacing experiment](k4-input.md). The local host runs Ubuntu 26.04 LTS on x86_64, AMD Ryzen 9 5900X. Kiln pins Rust 1.98.1 and gpui-pre 0.3.9. The [CI job](../.github/workflows/ci.yml) targets Ubuntu 24.04 separately.
 
 ## Qualification matrix
 
@@ -10,11 +10,11 @@ The starting revision is `7655fde`. The local K3.4 and K4.1 changes add examples
 | Compatibility | Existing settings, restore of split panes, drafts and dock geometry, custom theme reload and fallback, command IDs and shortcuts | Passed, including the two new historical fixture tests. The v1 workspace restored its horizontal 40/60 split and 310 px hidden dock. |
 | Linux X11 | Input, focus, menu activation and rendering under Xvfb with lavapipe. Record window size and scale. | Passed. Gallery at 1100 × 760 and 1×, F10, Return and Ctrl+Shift+T. Matched drawing controls passed [14 states](k3-consumer.md). |
 | Linux Wayland | Native client, mapped content, keyboard input and resulting state. Identify the compositor and its host backend. | Passed on nested Weston 14.0.2 with Pixman and an X11 host. [Native client events](evidence/k4/wayland.json) matched the standalone build. |
-| Fonts and accessibility | Font choice, fallback, high contrast, keyboard navigation, accessible nodes and assistive output | Fontconfig resolves DejaVu Sans and DejaVu Sans Mono for the generic families on this host. Native screen-reader output and multilingual shaping remain unverified. |
+| Fonts and accessibility | Font choice, fallback, high contrast, keyboard navigation, accessible nodes and assistive output | Fontconfig resolves DejaVu Sans and DejaVu Sans Mono for the generic families on this host. The native [AT-SPI check](evidence/k4/atspi.txt) passed. Screen-reader speech and multilingual shaping remain unverified. |
 | Scaling | Check initial physical dimensions at each scale. Distinguish resizing from moving a live window across monitors. | [K3.2](k3-data.md) covers 1×, 1.5× and 2× on separate X11 sessions. Mixed-DPI transitions remain open. |
 | Performance | Repeated release samples against [K0 thresholds](k0-release.md#reproduction) on comparable hardware | All six paint measurements cleared the baseline. Converter latency was sensitive to CPU sharing. See results below. |
 
-macOS and physical A/V verification are deferred. Windows has no native result in this matrix. Release publication remains a separate K4.2 decision.
+The Gallery menu, 1×/1.5×/2× resizing and nested Wayland tests passed again on e36b1b5. macOS and physical A/V verification are deferred. Windows has no native result in this matrix. Release publication remains a separate K4.2 decision.
 
 ## Repeat the build and compatibility checks
 
@@ -67,6 +67,32 @@ bash scripts/wayland_native.sh "$example"
 The [menu test](../scripts/gallery_menu_native.sh) uses libXtst to send F10 directly. A disposable instrumented Gallery showed that xdotool generated Alt+F10 on this Xvfb keymap. With unmodified F10, the menu opened. Return changed 98.62% of the window’s grayscale pixels by more than 20 levels. Ctrl+Shift+T restored the original appearance within 0.32% by the same measure.
 
 The Wayland check probes a nested software compositor. Direct hardware presentation, desktop-specific decorations, input methods and native fractional scaling need their own checks. For release timing, repeat the [paired workloads](k0-release.md) and [shell controls](k0-shell.md) with the specified warmup and idle periods, retain raw traces and compare trial distributions. A smoke run alone cannot establish a performance trend.
+
+## Native assistive technology bridge
+
+The [runner](../scripts/converter_atspi.sh) uses an isolated session bus and Xvfb. It requires dbus-run-session, the AT-SPI registry, gdbus, Python with PyGObject and Gio, and xdotool. It reads the converter window’s exposed controls through D-Bus. Starting with 20 °C, Tab and Right switched direction, and Left switched back. Each step required one named status with the expected result. The original and refactored converter showed the same three statuses. This checks names and updates independently of the X11 pixel test. The runner does not synthesize or verify speech.
+
+~~~sh
+cargo build --locked --release -p kiln --example converter
+bash scripts/converter_atspi.sh "${CARGO_TARGET_DIR:-target}/release/examples/converter"
+~~~
+
+## Shell startup and idle controls
+
+The [main pair](evidence/k4/shell/main.jsonl) and [controls](evidence/k4/shell/controls.jsonl) repeated the [K0 shell checks](k0-shell.md) on e36b1b5. Each mode had five launches in alternating order under Xvfb with lavapipe, default scale, CPUs 6–8 and 18–20 and the development profile with debug information disabled. Each process settled for two seconds. Control modes use a shorter idle sample. Startup is measured inside the app through builder startup, before presentation. The entries below are medians.
+
+| Mode | Startup ms | RSS MiB | Idle seconds | Idle CPU ms | Threads | Open files | Watch marks | State files |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Custom root | 209.22 | 179.9 | 30 | 50 | 46 | 27 | 1 | 0 |
+| Workspace | 212.82 | 180.1 | 30 | 50 | 46 | 27 | 1 | 0 |
+| No watch | 210.76 | 179.8 | 1 | 0 | 44 | 24 | 0 | 0 |
+| Layout enabled | 208.85 | 180.3 | 1 | 0 | 46 | 28 | 1 | 3 |
+
+Only the layout-enabled workspace wrote state files. Only the no-watch control had no configuration watch. Paired workspace minus custom root startup ranged from −83.06 to +31.16 ms. The sign varied across pairs. No reliable startup advantage follows from these measurements.
+
+~~~sh
+python3 crates/kiln/examples/shell_probe/summarize.py docs/evidence/k4/shell/{main,controls}.jsonl
+~~~
 
 ## Release comparison with K0
 

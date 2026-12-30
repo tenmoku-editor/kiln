@@ -251,6 +251,11 @@ Run a [drawing or temperature control](docs/k3-precision.md), explore
 The [standalone exercise](docs/k3-consumer.md) copies five example programs into
 a separate workspace where you can change the examples.
 
+For CPU-heavy applications, the [interactive jobs example](docs/k4-input.md)
+shows how dedicated background workers can give keyboard input time to render.
+The [Git upgrade guide](docs/k4-release.md) lists the tested candidate, rollback
+revision and [Linux qualification results](docs/k4-linux.md).
+
 ## The host example
 
 `crates/kiln/examples/host` is Kiln Chat, a small chat-like app that uses

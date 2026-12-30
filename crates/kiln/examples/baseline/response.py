@@ -19,9 +19,9 @@ class ImageHeader(c.Structure):
                 ("bitmap_pad", c.c_int), ("depth", c.c_int), ("stride", c.c_int)]
 
 
-def run(executable, directory):
+def run(executable, directory, *, stdout=subprocess.DEVNULL, gaps_ms=None):
     env = dict(os.environ, XDG_CONFIG_HOME=directory, XDG_STATE_HOME=directory)
-    with subprocess.Popen([executable], env=env, stdout=subprocess.DEVNULL) as app:
+    with subprocess.Popen([executable], env=env, stdout=stdout) as app:
         try:
             windows = subprocess.check_output([
                 "xdotool", "search", "--sync", "--onlyvisible", "--pid", str(app.pid)
@@ -30,12 +30,12 @@ def run(executable, directory):
             subprocess.run(["xdotool", "windowfocus", str(window), "mousemove", "0", "0"],
                            check=True)
             time.sleep(1)
-            return measure(window)
+            return measure(window, gaps_ms)
         finally:
             app.terminate()
 
 
-def measure(window):
+def measure(window, gaps_ms=None):
     x = c.CDLL("libX11.so.6")
     xt = c.CDLL("libXtst.so.6")
     x.XOpenDisplay.restype = c.c_void_p
@@ -91,7 +91,7 @@ def measure(window):
                         raise RuntimeError("Result did not update")
                     time.sleep(0.002)
                 samples.append((time.perf_counter_ns() - start) // 1000)
-                time.sleep(0.1)
+                time.sleep(0.1 if gaps_ms is None else gaps_ms[len(samples) - 1] / 1000)
         return samples
     finally:
         x.XCloseDisplay(display)

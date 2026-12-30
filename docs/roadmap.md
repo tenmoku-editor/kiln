@@ -59,7 +59,9 @@ This plan serves the [product vision](vision.md) under the [architecture and ext
 
 ## K4 · Qualify and publish a compatible revision
 
-**K4.1 underway.** [Linux qualification](k4-linux.md) covers historical settings, layouts, themes and commands, X11 and nested Wayland. macOS and physical A/V verification remain deferred.
+**K4.1 complete on the tested Linux host.** [Linux qualification](k4-linux.md) covers historical settings, layouts, themes and commands, X11, native AT-SPI, nested Wayland and the baseline workloads. See the [contention experiment](k4-input.md) for the impact of cooperating background workers. macOS and physical A/V verification remain deferred.
+
+**K4.2 underway.** The [Git upgrade guide](k4-release.md) describes the candidate pin, migration checks and rollback. Tagging and general availability remain open.
 
 | Ticket | Requires | Deliverable and exit |
 | --- | --- | --- |

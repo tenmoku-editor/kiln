@@ -1,0 +1,33 @@
+{
+  "host": "x86_64-unknown-linux-gnu",
+  "consumer_source_sha256": "e7528bc7a7081b60a82019aa293469efe5ea95f852ef62cf405ef82996c02406",
+  "kiln_packages": [
+    "kiln",
+    "kiln-command",
+    "kiln-core",
+    "kiln-l10n",
+    "kiln-macros",
+    "kiln-platform",
+    "kiln-shell",
+    "kiln-ui"
+  ],
+  "registry_dependencies_unchanged": true,
+  "rollback_lockfile_identical": true,
+  "stages": {
+    "before": {
+      "revision": "79e5d76e7f5bfabc0f846ade5805a998ce0078ab",
+      "lockfile": "Cargo.before.lock",
+      "test": "public_app_command_keyboard_and_menu passed"
+    },
+    "upgrade": {
+      "revision": "e36b1b54c40516749d29f095c7d02a6f816a20eb",
+      "lockfile": "Cargo.upgrade.lock",
+      "test": "public_app_command_keyboard_and_menu passed"
+    },
+    "rollback": {
+      "revision": "79e5d76e7f5bfabc0f846ade5805a998ce0078ab",
+      "lockfile": "Cargo.rollback.lock",
+      "test": "public_app_command_keyboard_and_menu passed"
+    }
+  }
+}

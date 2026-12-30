@@ -123,12 +123,18 @@ impl Render for Converter {
 }
 
 fn main() {
+    run(|_| {});
+}
+
+// The contention example adds a workload to this same window.
+pub(crate) fn run(setup: impl FnOnce(&mut App) + 'static) {
     kiln::app("dev.kiln.Converter", "Converter")
         .window(|mut spec| {
             spec.size = size(px(420.), px(290.));
             spec
         })
-        .root(|window, cx| {
+        .root(move |window, cx| {
+            setup(cx);
             cx.new(|cx| {
                 let field = cx.new(|cx| {
                     TextField::new(window, cx)
