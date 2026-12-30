@@ -42,6 +42,12 @@ This plan serves the [product vision](vision.md) under the [architecture and ext
 
 **K3.1 verified on Linux.** The [drawing and room controller examples](k3-precision.md) share a precision-entry recipe with validation, keyboard steps and cancellable drag preview. Each owns conversion, preview and undo. Keep the recipe in examples pending the K3.4 consumer exercise.
 
+**K3.2 verified on Linux.** [Field Observations](k3-data.md) links a 100,000-record list to a pan-and-zoom canvas. Resizing at three scales produced a peak of 43 live handlers. Cancellation, sparse updates and keyboard and pointer focus transfer passed.
+
+**K3.3 verified on Linux.** [Document and map comparison](k3-comparison.md) uses two public views in a split pane. Independent scrolling, focus transfer and relinking passed in both examples.
+
+**K3.4 underway.** The [standalone consumer](k3-consumer.md) built all four examples and passed 11 tests. Recommendations cover each candidate. The matched hand-composition exercise remains open.
+
 | Ticket | Requires | Deliverable and exit |
 | --- | --- | --- |
 | K3.1 | K1.2, K2.1 | Compose precision entry with units, validation, keyboard steps, drag adjustment, cancel and reset. Exercise it with physical quantities and a drawing canvas. Keep unit conversion and undo with each app. |

@@ -1,0 +1,854 @@
+[
+  {
+    "records": 100000,
+    "scale": 1.0,
+    "top_batches": [
+      16,
+      16,
+      16,
+      16,
+      25,
+      12,
+      16,
+      16,
+      16,
+      16
+    ],
+    "peak_live_handlers": 43,
+    "max_row_batch": 25,
+    "events": [
+      {
+        "event": "select",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "select",
+        "selected": 0,
+        "reading": 100,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "select",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "select",
+        "selected": 0,
+        "reading": 100,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "select",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "focus_map",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "transform",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "transform",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "focus_list",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "select",
+        "selected": 99998,
+        "reading": 126,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "refresh_started",
+        "selected": 99998,
+        "reading": 126,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "refresh_cancelled",
+        "selected": 99998,
+        "reading": 126,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "refresh_started",
+        "selected": 99998,
+        "reading": 126,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "refresh_committed",
+        "selected": 99998,
+        "reading": 127,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "focus_map",
+        "selected": 99998,
+        "reading": 127,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "focus_list",
+        "selected": 99998,
+        "reading": 127,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "select",
+        "selected": 99997,
+        "reading": 989,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "focus_map",
+        "selected": 99997,
+        "reading": 989,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "transform",
+        "selected": 99997,
+        "reading": 989,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          60.00054931640625,
+          24.0003662109375
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "transform",
+        "selected": 99997,
+        "reading": 989,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          60.00054931640625,
+          24.0003662109375
+        ],
+        "zoom": 1.901093602180481
+      },
+      {
+        "event": "select",
+        "selected": 99990,
+        "reading": 730,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          60.00054931640625,
+          24.0003662109375
+        ],
+        "zoom": 1.901093602180481
+      },
+      {
+        "event": "select",
+        "selected": 99989,
+        "reading": 693,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          60.00054931640625,
+          24.0003662109375
+        ],
+        "zoom": 1.901093602180481
+      }
+    ]
+  },
+  {
+    "records": 100000,
+    "scale": 1.5,
+    "top_batches": [
+      16,
+      16,
+      16,
+      16,
+      25,
+      12,
+      16,
+      16,
+      16,
+      16
+    ],
+    "peak_live_handlers": 43,
+    "max_row_batch": 25,
+    "events": [
+      {
+        "event": "select",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "select",
+        "selected": 0,
+        "reading": 100,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "select",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "select",
+        "selected": 0,
+        "reading": 100,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "select",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "focus_map",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "transform",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "transform",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "focus_list",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "select",
+        "selected": 99998,
+        "reading": 126,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "refresh_started",
+        "selected": 99998,
+        "reading": 126,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "refresh_cancelled",
+        "selected": 99998,
+        "reading": 126,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "refresh_started",
+        "selected": 99998,
+        "reading": 126,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "refresh_committed",
+        "selected": 99998,
+        "reading": 127,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "focus_map",
+        "selected": 99998,
+        "reading": 127,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "focus_list",
+        "selected": 99998,
+        "reading": 127,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "select",
+        "selected": 99997,
+        "reading": 989,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "focus_map",
+        "selected": 99997,
+        "reading": 989,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "transform",
+        "selected": 99997,
+        "reading": 989,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          60.00054931640625,
+          24.0003662109375
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "transform",
+        "selected": 99997,
+        "reading": 989,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          60.00054931640625,
+          24.0003662109375
+        ],
+        "zoom": 1.901093602180481
+      },
+      {
+        "event": "select",
+        "selected": 99990,
+        "reading": 730,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          60.00054931640625,
+          24.0003662109375
+        ],
+        "zoom": 1.901093602180481
+      },
+      {
+        "event": "select",
+        "selected": 99989,
+        "reading": 693,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          60.00054931640625,
+          24.0003662109375
+        ],
+        "zoom": 1.901093602180481
+      }
+    ]
+  },
+  {
+    "records": 100000,
+    "scale": 2.0,
+    "top_batches": [
+      16,
+      16,
+      16,
+      16,
+      25,
+      12,
+      16,
+      16,
+      16,
+      16
+    ],
+    "peak_live_handlers": 43,
+    "max_row_batch": 25,
+    "events": [
+      {
+        "event": "select",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "select",
+        "selected": 0,
+        "reading": 100,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "select",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "select",
+        "selected": 0,
+        "reading": 100,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "select",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "focus_map",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          0.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "transform",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.0
+      },
+      {
+        "event": "transform",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "focus_list",
+        "selected": 99999,
+        "reading": 163,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "select",
+        "selected": 99998,
+        "reading": 126,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "refresh_started",
+        "selected": 99998,
+        "reading": 126,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "refresh_cancelled",
+        "selected": 99998,
+        "reading": 126,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "refresh_started",
+        "selected": 99998,
+        "reading": 126,
+        "revision": 0,
+        "patched_rows": 0,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "refresh_committed",
+        "selected": 99998,
+        "reading": 127,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "focus_map",
+        "selected": 99998,
+        "reading": 127,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "focus_list",
+        "selected": 99998,
+        "reading": 127,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "select",
+        "selected": 99997,
+        "reading": 989,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "focus_map",
+        "selected": 99997,
+        "reading": 989,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          24.0,
+          0.0
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "transform",
+        "selected": 99997,
+        "reading": 989,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          60.00054931640625,
+          24.0003662109375
+        ],
+        "zoom": 1.25
+      },
+      {
+        "event": "transform",
+        "selected": 99997,
+        "reading": 989,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          60.00054931640625,
+          24.0003662109375
+        ],
+        "zoom": 1.901093602180481
+      },
+      {
+        "event": "select",
+        "selected": 99990,
+        "reading": 730,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          60.00054931640625,
+          24.0003662109375
+        ],
+        "zoom": 1.901093602180481
+      },
+      {
+        "event": "select",
+        "selected": 99989,
+        "reading": 693,
+        "revision": 1,
+        "patched_rows": 128,
+        "pan": [
+          60.00054931640625,
+          24.0003662109375
+        ],
+        "zoom": 1.901093602180481
+      }
+    ]
+  }
+]

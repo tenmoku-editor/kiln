@@ -244,6 +244,13 @@ standalone app that builds with all four recipes and just the public Kiln facade
 Set `KILN_GALLERY_DIAGNOSTICS=1` to print [paint intervals and available
 scheduler counters](docs/k2-diagnostics.md) to stderr when the Gallery quits.
 
+## Composition examples
+
+Run a [drawing or temperature control](docs/k3-precision.md), explore
+[100,000 observations](docs/k3-data.md) or try [linked documents and maps](docs/k3-comparison.md).
+The [standalone exercise](docs/k3-consumer.md) copies all four binaries into
+a separate workspace where you can change the examples.
+
 ## The host example
 
 `crates/kiln/examples/host` is Kiln Chat, a small chat-like app that uses
