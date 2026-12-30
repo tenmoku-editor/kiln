@@ -1,6 +1,6 @@
 # K4.1 · Linux qualification
 
-**K4.1 complete for the tested Linux host.** [Candidate e36b1b5](k4-release.md) includes the historical compatibility tests and the original release evidence. Benchmark and library code for those traces matches the starting revision 7655fde. The local follow-up adds a shell comparison, native accessibility checks and a separate [worker pacing experiment](k4-input.md). The local host runs Ubuntu 26.04 LTS on x86_64, AMD Ryzen 9 5900X. Kiln pins Rust 1.98.1 and gpui-pre 0.3.9. The [CI job](../.github/workflows/ci.yml) targets Ubuntu 24.04 separately.
+**K4.1 complete for the tested Linux host.** [Linux release e36b1b5](k4-release.md) includes the historical compatibility tests and the original release evidence. Benchmark and library code for those traces matches the starting revision 7655fde. [Revision 770396f](https://github.com/tenmoku-editor/kiln/commit/770396fb37007e97a16d3ca9684cf44f52462aba) adds a shell comparison, native accessibility checks and a separate [worker pacing experiment](k4-input.md). The local host runs Ubuntu 26.04 LTS on x86_64, AMD Ryzen 9 5900X. Kiln pins Rust 1.98.1 and gpui-pre 0.3.9. The [CI job](../.github/workflows/ci.yml) targets Ubuntu 24.04 separately.
 
 ## Qualification matrix
 
@@ -14,7 +14,7 @@
 | Scaling | Check initial physical dimensions at each scale. Distinguish resizing from moving a live window across monitors. | [K3.2](k3-data.md) covers 1×, 1.5× and 2× on separate X11 sessions. Mixed-DPI transitions remain open. |
 | Performance | Repeated release samples against [K0 thresholds](k0-release.md#reproduction) on comparable hardware | All six paint measurements cleared the baseline. Converter latency was sensitive to CPU sharing. See results below. |
 
-The Gallery menu, 1×/1.5×/2× resizing and nested Wayland tests passed again on e36b1b5. macOS and physical A/V verification are deferred. Windows has no native result in this matrix. Release publication remains a separate K4.2 decision.
+The Gallery menu, 1×/1.5×/2× resizing and nested Wayland tests passed again on e36b1b5. macOS and physical A/V verification are deferred. Windows has no native result in this matrix. See the [Git release guide](k4-release.md) for the tested upgrade and rollback.
 
 ## Repeat the build and compatibility checks
 

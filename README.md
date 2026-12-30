@@ -253,7 +253,7 @@ a separate workspace where you can change the examples.
 
 For CPU-heavy applications, the [interactive jobs example](docs/k4-input.md)
 shows how dedicated background workers can give keyboard input time to render.
-The [Git upgrade guide](docs/k4-release.md) lists the tested candidate, rollback
+The [Git upgrade guide](docs/k4-release.md) lists the Linux release, rollback
 revision and [Linux qualification results](docs/k4-linux.md).
 
 ## The host example

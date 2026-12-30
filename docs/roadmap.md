@@ -61,7 +61,7 @@ This plan serves the [product vision](vision.md) under the [architecture and ext
 
 **K4.1 complete on the tested Linux host.** [Linux qualification](k4-linux.md) covers historical settings, layouts, themes and commands, X11, native AT-SPI, nested Wayland and the baseline workloads. See the [contention experiment](k4-input.md) for the impact of cooperating background workers. macOS and physical A/V verification remain deferred.
 
-**K4.2 underway.** The [Git upgrade guide](k4-release.md) describes the candidate pin, migration checks and rollback. Tagging and general availability remain open.
+**K4.2 complete for the Linux Git release.** The [upgrade guide](k4-release.md) covers the published e36b1b5 revision. The unchanged consumer passed before upgrade, after upgrade and after restoring 79e5d76. Revision 770396f publishes the guide, runner, evidence and optional worker example. No registry release or cross-platform qualification is implied.
 
 | Ticket | Requires | Deliverable and exit |
 | --- | --- | --- |
