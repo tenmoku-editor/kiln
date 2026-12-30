@@ -37,3 +37,35 @@ taskset -c 11,23 xvfb-run -a -s '-screen 0 1200x800x24' python3 -B "$script/cont
 taskset -c 11,23 xvfb-run -a -s '-screen 0 1200x800x24' python3 -B "$script/contention.py" "$bin" --jitter >irregular.jsonl
 python3 "$script/summarize_contention.py" fixed.jsonl irregular.jsonl
 ~~~
+
+## Earlier redraw on X11
+
+This follow-up is separate from the [K4.2 Linux Git release](k4-release.md). Use `KILN_JOB_POLICY=responsive cargo run --locked --release -p kiln --example interactive_jobs` to combine the same 20 ms worker pause with an early X11 redraw. Remove the variable to go back to pacing alone.
+
+GPUI 0.3.9 normally checks for work on a periodic X11 timer. A key arriving just after a tick can wait almost another interval. Extending the worker pause still leaves that wait. The [platform helper](../crates/kiln-platform/src/input_redraw.rs) asks the server to send an Expose event to the window owner. GPUI then handles invalidation, drawing and presentation through its usual event loop. The request carries no input or content. The helper coalesces requests within 16 ms and queues at most one behind the current request. A dedicated thread owns the extra connection and waits for acknowledgements. An acknowledgement confirms that the server processed the request. The pixel probe measures when the result actually changed.
+
+The example enables the `kiln-platform` feature `input-redraw` through its development dependencies. To try it in a host built from the same source, enable that feature and call `kiln::platform::input_redraw::on_keystroke(window, cx)` once per window. Keep the returned subscription with the window and drop it to disable requests. The single-window example detaches it for the process lifetime. Other backends and headless windows return `None`. Failure to open a connection or send a request leaves ordinary timer-driven rendering in place. Each enabled window costs a thread and an X connection. Measure those costs before adopting this in a multi-window host.
+
+### Paired comparison
+
+| Schedule | Policy | Median trial p95 (ms) | Pooled p50 / p95 / p99 (ms) | Median chunks/s |
+| --- | --- | ---: | --- | ---: |
+| [Irregular](evidence/k4/redraw/irregular.jsonl) | Paced | 23.919 | 14.808 / 24.022 / 27.999 | 28,545.6 |
+| Irregular | Responsive | 8.108 | 7.096 / 9.132 / 9.593 | 28,070.5 |
+| [Fixed](evidence/k4/redraw/fixed.jsonl) | Paced | 11.557 | 10.141 / 11.557 / 13.405 | 28,702.3 |
+| Fixed | Responsive | 7.429 | 6.410 / 7.798 / 8.321 | 28,369.6 |
+
+Median trial p95 for irregular input fell 66% with 1.7% lower median throughput. All five irregular trials with early redraw cleared the 16.553 ms quiet-host reference. Across the ten responsive launches, the last progress samples reported 31–33 server acknowledgements each.
+
+Both schedules use the earlier CPU pair and release profile. The control is the existing paced policy. Five alternating pairs per schedule use the same binary and identical delays within each pair. The runner checks the binary hash after each launch. It rejects responsive trials with fewer than 28 acknowledged requests across warmup and 30 measured inputs. Worker progress samples arrive every 250 ms, so the final sample can precede the last few keystrokes. Only the instrumented trials are included. The [accessibility probe](evidence/k4/redraw/atspi.txt) also checked the result after both direction changes.
+
+The [quiet-host threshold](k4-linux.md) is a reference for this comparison. These virtual-display results do not predict scanout, behavior under a physical compositor or improvement on Wayland. Background throughput covers the same number of keys over different elapsed times because each delay starts after the expected result appears.
+
+Run these commands after the build and environment setup above.
+
+~~~sh
+taskset -c 11,23 xvfb-run -a -s '-screen 0 1200x800x24' python3 -B "$script/contention.py" "$bin" --responsive --jitter >early-irregular.jsonl
+taskset -c 11,23 xvfb-run -a -s '-screen 0 1200x800x24' python3 -B "$script/contention.py" "$bin" --responsive >early-fixed.jsonl
+python3 "$script/summarize_contention.py" early-irregular.jsonl early-fixed.jsonl
+KILN_JOB_POLICY=responsive bash scripts/converter_atspi.sh "$bin"
+~~~

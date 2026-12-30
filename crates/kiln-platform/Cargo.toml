@@ -30,7 +30,13 @@ block2 = "0.6"
 objc2 = "0.6"
 raw-window-handle = "0.6"
 
+# Already locked via GPUI. Both permit Apache-2.0.
+[target.'cfg(target_os = "linux")'.dependencies]
+raw-window-handle = "0.6"
+x11rb = { version = "0.13", optional = true }
+
 [features]
+input-redraw = ["dep:x11rb"]
 # `kiln_platform::screenshots`, the golden-screenshot harness for examples.
 test-support = ["dep:gpui_platform", "dep:image", "gpui/test-support", "gpui/leak-detection", "gpui_platform/test-support"]
 

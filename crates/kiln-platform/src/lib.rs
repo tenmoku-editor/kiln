@@ -34,6 +34,8 @@ pub mod dialogs;
 pub mod focus;
 pub mod fonts;
 pub mod frame_watch;
+#[cfg(feature = "input-redraw")]
+pub mod input_redraw;
 pub mod keys;
 pub mod l10n;
 pub mod locale;

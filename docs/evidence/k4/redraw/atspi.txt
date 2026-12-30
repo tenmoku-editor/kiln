@@ -1,0 +1,4 @@
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+68.00 °F accessible
+-6.67 °C accessible
+68.00 °F accessible

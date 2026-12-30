@@ -49,7 +49,7 @@ test-support = ["kiln-platform/test-support", "gpui/test-support", "gpui/leak-de
 # same way.
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support", "leak-detection"] }
-kiln-platform = { workspace = true, features = ["test-support"] }
+kiln-platform = { workspace = true, features = ["test-support", "input-redraw"] }
 # kiln's own tests (tests/testing.rs) use kiln::testing: this turns its
 # `test-support` on for them, so the workspace gate builds and runs them.
 kiln = { workspace = true, features = ["test-support"] }

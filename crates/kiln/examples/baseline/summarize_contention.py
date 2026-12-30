@@ -16,10 +16,15 @@ def summarize(path):
     meta, *rows = map(json.loads, path.read_text().splitlines())
     if not meta["affinity"] or len(rows) != 10:
         raise ValueError("Expected affinity and five paired trials")
+    pair = tuple(meta.get("policies", ["busy", "paced"]))
+    if pair not in (("busy", "paced"), ("paced", "responsive")):
+        raise ValueError("Unexpected policy comparison")
     for i, row in enumerate(rows):
-        expected = "busy" if i % 4 in (0, 3) else "paced"
+        expected = pair[0] if i % 4 in (0, 3) else pair[1]
         if row["policy"] != expected or row["trial"] != i // 2 + 1:
             raise ValueError("Unexpected trial order")
+        if expected == "responsive" and row.get("acknowledged", 0) < 28:
+            raise ValueError("Insufficient X11 redraw acknowledgements")
         gaps = row.get("gaps_ms", [100] * 30)
         if len(gaps) != 30 or gaps != rows[i ^ 1].get("gaps_ms", [100] * 30):
             raise ValueError("Input timings must match within each pair")
@@ -36,7 +41,7 @@ def summarize(path):
             raise ValueError("Throughput does not match observed progress")
 
     print(path.name, meta["affinity"])
-    for policy in ("busy", "paced"):
+    for policy in pair:
         runs = [r for r in rows if r["policy"] == policy]
         pooled = [sample for r in runs for sample in r["samples_us"]]
         percentiles = "/".join(f"{percentile(pooled, p):.3f}" for p in (50, 95, 99))
