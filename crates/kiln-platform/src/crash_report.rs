@@ -54,7 +54,13 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use gpui::{App, Context, Global, Window};
+use gpui::{
+    App, Context, Global, Window,
+    profiler::{
+        hang::{HangMonitorConfig, HangTrigger},
+        journal::ForegroundEvent,
+    },
+};
 use kiln_core::platform::local_time::utc_rfc3339 as rfc3339;
 // Reports are files for the user to send and a developer to read, in no
 // language of the app's: their keys and text are never translated.
@@ -822,6 +828,8 @@ struct BeatState {
     /// The last beat, in milliseconds on the clock.
     last: u64,
     watching: bool,
+    /// Whether the app is quitting: nothing is watched again.
+    stopped: bool,
     /// Stalls a beat ended while watched, for the watchdog to take: seen by
     /// the beat itself, so one that starts and ends between two polls, and
     /// the first beat after one, aren't lost. All are kept until taken: at
@@ -854,6 +862,7 @@ impl Heartbeat {
             state: Mutex::new(BeatState {
                 last: now,
                 watching: false,
+                stopped: false,
                 gaps: Vec::new(),
             }),
         }
@@ -875,9 +884,19 @@ impl Heartbeat {
     }
 
     /// Whether a stall is a hang: while a window is open and the app is
-    /// active. Beat first when turning it on.
+    /// active. Beat first when turning it on. Nothing once
+    /// [stopped](Heartbeat::stop).
     pub fn set_watching(&self, watching: bool) {
-        self.state().watching = watching;
+        let mut state = self.state();
+        state.watching = watching && !state.stopped;
+    }
+
+    /// Stops watching for good, as the app quits: GPUI blocks the main
+    /// thread while it does, which is no hang.
+    pub fn stop(&self) {
+        let mut state = self.state();
+        state.watching = false;
+        state.stopped = true;
     }
 
     pub fn watching(&self) -> bool {
@@ -1136,20 +1155,105 @@ pub fn watch_main_thread(reports: CrashReports, cx: &mut App) {
         return;
     }
     start_heartbeat(heartbeat, cx);
+    log_stall_causes(cx);
+}
+
+/// How long one piece of main-thread work takes before the log says what it
+/// was: under [`HANG_AFTER`], for the pauses that are felt but aren't hangs.
+const LOGGED_STALL: Duration = Duration::from_millis(250);
+
+/// The least a piece of work inside a logged stall took to be named with it,
+/// and how many are.
+const NAMED_WORK: Duration = Duration::from_millis(25);
+const NAMED_MOST: usize = 8;
+
+/// Logs what held the main thread for [`LOGGED_STALL`] or more, once it
+/// runs again, from GPUI's own journal of its work. Work outside GPUI, such
+/// as AppKit's own, isn't in the journal.
+fn log_stall_causes(cx: &mut App) {
+    let config = HangMonitorConfig {
+        threshold: LOGGED_STALL,
+        frame_budget: LOGGED_STALL,
+        interval: BEAT,
+    };
+    let started = cx.start_hang_monitor(config, |poll| {
+        for incident in poll.incidents {
+            if incident.trigger == HangTrigger::Threshold {
+                log::warn!(
+                    "the main thread was held by: {}",
+                    held_by(&incident.snapshot.events)
+                );
+            }
+        }
+    });
+    if let Err(error) = started {
+        log::warn!("couldn't log what stalls the main thread: {error}");
+    }
+}
+
+/// The longest of `events`, longest first: a view, action or input by name,
+/// a task by where it was spawned. One can be inside another.
+pub fn held_by(events: &[ForegroundEvent]) -> String {
+    let mut events: Vec<&ForegroundEvent> = (events.iter())
+        .filter(|event| event.duration() >= NAMED_WORK)
+        .collect();
+    events.sort_by_key(|event| std::cmp::Reverse(event.duration()));
+    let named: Vec<String> = (events.into_iter().take(NAMED_MOST))
+        .map(|event| {
+            let ms = event.duration().as_millis();
+            match event {
+                ForegroundEvent::TaskPoll(task) => {
+                    format!(verbatim!("task {} {} ms"), task.location, ms)
+                }
+                ForegroundEvent::Action(action) => {
+                    format!(verbatim!("action {} {} ms"), action.name, ms)
+                }
+                ForegroundEvent::Input(input) => {
+                    format!(verbatim!("input {} {} ms"), input.kind, ms)
+                }
+                ForegroundEvent::Draw(draw) => format!(
+                    verbatim!("draw {} ms (layout {}, prepaint {}, paint {})"),
+                    ms,
+                    draw.phases.request_layout.as_millis(),
+                    draw.phases.prepaint.as_millis(),
+                    draw.phases.paint.as_millis()
+                ),
+                ForegroundEvent::View(view) => format!(
+                    verbatim!("view {} {} {} ms ({} its own)"),
+                    view.name,
+                    view.phase.as_str(),
+                    ms,
+                    view.self_duration.as_millis()
+                ),
+                ForegroundEvent::Present(_) => format!(verbatim!("present {} ms"), ms),
+                ForegroundEvent::SmallPolls(_) => format!(verbatim!("small tasks {} ms"), ms),
+            }
+        })
+        .collect();
+    named.join(verbatim!("; "))
 }
 
 /// Has the main thread beat `heartbeat` as it runs, and watch it while one
 /// of the app's windows is active: as a window is activated or
 /// deactivated ([`watch_window_activation`]) or closed, on each keystroke,
 /// after each frame ([`beat`]), and from a task of its own every 100 ms
-/// while a window is active, every second while none is. Once per app;
-/// [`watch_main_thread`] calls it with the system's clock.
+/// while a window is active, every second while none is. Quitting
+/// [stops](Heartbeat::stop) it. Once per app; [`watch_main_thread`] calls
+/// it with the system's clock.
 pub fn start_heartbeat(heartbeat: Arc<Heartbeat>, cx: &mut App) {
     if cx.has_global::<Watching>() {
         return;
     }
     cx.set_global(Watching(heartbeat.clone()));
     cx.observe_keystrokes(|_, _, cx| beat(cx)).detach();
+    cx.on_app_quit({
+        let heartbeat = heartbeat.clone();
+        move |_| {
+            heartbeat.stop();
+            async {}
+        }
+    })
+    .detach();
     cx.on_window_closed(|cx, _| {
         let active = cx.active_window().is_some();
         if let Some(Watching(heartbeat)) = cx.try_global::<Watching>() {
