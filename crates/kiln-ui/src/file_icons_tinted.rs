@@ -577,6 +577,8 @@ pub(crate) const ICON_EXTENSIONS: &[(&str, Icon)] = &[
     // Jsonnet.
     ("jsonnet", Icon::SlidersHorizontal),
     ("libsonnet", Icon::SlidersHorizontal),
+    // Gherkin.
+    ("feature", Icon::FlaskConical),
     ("wit", Icon::FileBox),
     ("escript", Icon::LetterE),
     ("gvy", Icon::LetterG),
@@ -1146,6 +1148,8 @@ pub(crate) const EXTENSIONS: &[(&str, &str)] = &[
     // Jsonnet.
     ("jsonnet", CONFIG),
     ("libsonnet", CONFIG),
+    // Gherkin.
+    ("feature", CODE),
     ("wit", DATA),
     ("escript", CODE),
     ("gvy", CODE),

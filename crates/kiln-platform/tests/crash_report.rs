@@ -13,7 +13,10 @@ use std::{
     time::Duration,
 };
 
-use gpui::{App, Context, IntoElement, Render, TestAppContext, VisualTestContext, Window};
+use gpui::{
+    ActionTiming, App, Context, IntoElement, Render, TestAppContext, VisualTestContext, Window,
+    profiler::journal::ForegroundEvent,
+};
 use kiln_command::{Actor, Dispatched, Effect, Invocation};
 use kiln_platform::{
     commands::{self, register_app_commands},
@@ -759,6 +762,48 @@ fn activating_a_window_watches_at_once(cx: &mut TestAppContext) {
     cx.deactivate_window();
     assert!(!heartbeat.watching(), "deactivated, no longer watched");
     fs::remove_dir_all(&dir).ok();
+}
+
+/// Quitting stops the watch for good: the main thread, blocked while the
+/// app shuts down, is no hang, even if it's told to watch again.
+#[gpui::test]
+fn quitting_is_no_hang(cx: &mut TestAppContext) {
+    let dir = folder();
+    let _snapshot = watchdog_session();
+    let (clock, heartbeat, mut watchdog) = watchdog(&dir);
+    cx.update(|cx| crash_report::start_heartbeat(heartbeat.clone(), cx));
+    heartbeat.set_watching(true);
+    cx.quit();
+    assert!(!heartbeat.watching(), "assertion: quitting stops the watch");
+    heartbeat.set_watching(true);
+    clock.advance(5000);
+    watchdog.poll();
+    heartbeat.beat();
+    watchdog.poll();
+    assert!(files(&dir).is_empty(), "{:?}", files(&dir));
+    fs::remove_dir_all(&dir).ok();
+}
+
+/// What held the main thread is named longest first, short work left out.
+#[test]
+fn a_stall_names_its_longest_work() {
+    let start = std::time::Instant::now();
+    let action = |name, ms| {
+        ForegroundEvent::Action(ActionTiming {
+            name,
+            start,
+            end: start + Duration::from_millis(ms),
+        })
+    };
+    let events = [
+        action("short", 24),
+        action("inner", 300),
+        action("outer", 640),
+    ];
+    assert_eq!(
+        crash_report::held_by(&events),
+        "action outer 640 ms; action inner 300 ms"
+    );
 }
 
 /// While the main thread is busy with keystrokes and frames, which beat
