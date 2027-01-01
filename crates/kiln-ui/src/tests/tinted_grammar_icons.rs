@@ -212,6 +212,7 @@ const LANGUAGES: &[Language] = &[
         &[],
         &["git-rebase-todo"],
     ),
+    ("gherkin", Icon::FlaskConical, CODE, &["feature"], &[]),
     ("gleam", Icon::Sparkle, CODE, &["gleam"], &[]),
     (
         "glsl",
